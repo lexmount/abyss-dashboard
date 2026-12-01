@@ -25,6 +25,59 @@ describe("SessionEventInspector", () => {
     expect(screen.getByText("Loading")).toBeInTheDocument();
   });
 
+  it("drags from the visible width inside the sticky slot", () => {
+    const { container } = render(
+      <div data-event-inspector-layout>
+        <div>
+          <SessionEventInspector
+            detail={{ status: "loading" }}
+            attachmentUrl={(id) => id}
+            formatDateTime={String}
+            formatNumber={String}
+            labels={labels}
+          />
+        </div>
+      </div>,
+    );
+    const handle = screen.getByRole("separator", { name: "Resize" });
+    const panel = screen.getByRole("complementary");
+    const rect = (width: number) => new DOMRect(0, 0, width, 700);
+    vi.spyOn(
+      container.firstElementChild!,
+      "getBoundingClientRect",
+    ).mockReturnValue(rect(1250));
+    vi.spyOn(panel.parentElement!, "getBoundingClientRect").mockReturnValue(
+      rect(460),
+    );
+    vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(rect(460));
+    handle.setPointerCapture = vi.fn();
+    handle.releasePointerCapture = vi.fn();
+
+    fireEvent.pointerDown(handle, { pointerId: 1, button: 0, clientX: 700 });
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 620 });
+    expect(handle).toHaveAttribute("aria-valuenow", "540");
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 100 });
+    expect(handle).toHaveAttribute("aria-valuenow", "900");
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 680 });
+    expect(handle).toHaveAttribute("aria-valuenow", "900");
+
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    expect(handle).toHaveAttribute("aria-valuenow", "444");
+    fireEvent.doubleClick(handle);
+    expect(handle).toHaveAttribute("aria-valuenow", "520");
+  });
+
+  it("reserves room for content when mounted directly in a host layout", () => {
+    const { container } = renderInspector({ status: "loading" });
+    vi.spyOn(container, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 700, 600),
+    );
+    const handle = screen.getByRole("separator", { name: "Resize" });
+    fireEvent.doubleClick(handle);
+    expect(handle).toHaveAttribute("aria-valuenow", "420");
+  });
+
   it("shows the conversation and the recorded properties in groups", () => {
     const event = eventWithConversation(
       "response",
