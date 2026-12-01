@@ -238,7 +238,10 @@ export function SessionEventInspector({
 
   const embedded = variant === "embedded";
   const tabList = (
-    <div role="tablist" className="flex gap-1 overflow-x-auto border-b px-2">
+    <div
+      role="tablist"
+      className="flex shrink-0 gap-1 overflow-x-auto border-b px-2"
+    >
       {tabs.map((item) => (
         <button
           key={item.id}
@@ -247,7 +250,7 @@ export function SessionEventInspector({
           aria-selected={tab === item.id}
           onClick={() => setTab(item.id)}
           className={cn(
-            "-mb-px shrink-0 border-b-2 px-2.5 py-2 text-xs",
+            "shrink-0 border-b-2 px-2.5 py-2 text-xs",
             tab === item.id
               ? "border-primary font-medium"
               : "text-muted-foreground hover:text-foreground border-transparent",

@@ -25,6 +25,20 @@ describe("SessionEventInspector", () => {
     expect(screen.getByText("Loading")).toBeInTheDocument();
   });
 
+  it("keeps the tab borders inside the horizontal strip above the scrolling body", () => {
+    renderInspector({ status: "loading" });
+
+    const strip = screen.getByRole("tablist");
+    expect(strip).toHaveClass("shrink-0", "overflow-x-auto");
+    for (const tab of within(strip).getAllByRole("tab")) {
+      expect(tab).not.toHaveClass("-mb-px");
+    }
+    expect(screen.getByRole("tabpanel")).toHaveClass(
+      "min-h-0",
+      "overflow-auto",
+    );
+  });
+
   it("drags from the visible width inside the sticky slot", () => {
     const { container } = render(
       <div data-event-inspector-layout>
