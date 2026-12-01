@@ -171,7 +171,11 @@ export function SessionStreamsView({
           className="max-h-[calc(100svh-8rem)]"
         />
       </Card>
-      <div ref={cardsRef} className="flex min-w-0 items-start gap-4">
+      <div
+        ref={cardsRef}
+        data-event-inspector-layout
+        className="flex min-w-0 items-start gap-4"
+      >
         {/* Short of room, the inspector gives way before the cards do, down
             to its own floor; the cards keep theirs. */}
         <div
