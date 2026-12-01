@@ -390,15 +390,21 @@ function ResizeHandle({
   } | null>(null);
   const clamp = (value: number, maxWidth: number) =>
     Math.round(Math.min(maxWidth, Math.max(INSPECTOR_MIN_WIDTH_PX, value)));
-  const maxWidthOf = (element: HTMLElement) => {
-    const container = element.parentElement?.parentElement;
+  function panelGeometry(handle: HTMLElement) {
+    const panel = handle.parentElement!;
+    // In the stream view the sticky slot is only as wide as the panel.
+    const layout =
+      panel.closest("[data-event-inspector-layout]") ?? panel.parentElement!;
     const available =
-      (container?.getBoundingClientRect().width ?? 0) - CONTENT_MIN_WIDTH_PX;
-    return Math.min(
-      INSPECTOR_MAX_WIDTH_PX,
-      Math.max(INSPECTOR_MIN_WIDTH_PX, available),
-    );
-  };
+      layout.getBoundingClientRect().width - CONTENT_MIN_WIDTH_PX;
+    return {
+      width: panel.getBoundingClientRect().width,
+      maxWidth: Math.min(
+        INSPECTOR_MAX_WIDTH_PX,
+        Math.max(INSPECTOR_MIN_WIDTH_PX, available),
+      ),
+    };
+  }
 
   return (
     <div
@@ -407,16 +413,17 @@ function ResizeHandle({
       aria-orientation="vertical"
       aria-valuenow={width}
       tabIndex={0}
-      className="hover:bg-primary/30 focus-visible:bg-primary/30 absolute inset-y-0 -left-1 z-20 w-2 cursor-col-resize max-lg:hidden"
+      className="hover:bg-primary/30 focus-visible:bg-primary/30 absolute inset-y-0 -left-1 z-20 w-2 cursor-col-resize touch-none max-lg:hidden"
       onPointerDown={(event) => {
         if (event.button !== 0) {
           return;
         }
+        const geometry = panelGeometry(event.currentTarget);
         drag.current = {
           pointerId: event.pointerId,
           startX: event.clientX,
-          startWidth: width,
-          maxWidth: maxWidthOf(event.currentTarget),
+          startWidth: geometry.width,
+          maxWidth: geometry.maxWidth,
         };
         event.currentTarget.setPointerCapture(event.pointerId);
         event.preventDefault();
@@ -444,7 +451,10 @@ function ResizeHandle({
       }}
       onDoubleClick={(event) =>
         onResize(
-          clamp(INSPECTOR_DEFAULT_WIDTH_PX, maxWidthOf(event.currentTarget)),
+          clamp(
+            INSPECTOR_DEFAULT_WIDTH_PX,
+            panelGeometry(event.currentTarget).maxWidth,
+          ),
         )
       }
       onKeyDown={(event) => {
@@ -452,10 +462,11 @@ function ResizeHandle({
           return;
         }
         const direction = event.key === "ArrowLeft" ? 1 : -1;
+        const geometry = panelGeometry(event.currentTarget);
         onResize(
           clamp(
-            width + direction * INSPECTOR_RESIZE_STEP_PX,
-            maxWidthOf(event.currentTarget),
+            geometry.width + direction * INSPECTOR_RESIZE_STEP_PX,
+            geometry.maxWidth,
           ),
         );
         event.preventDefault();
