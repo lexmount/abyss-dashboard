@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import * as React from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   filterValueList,
   listSessions,
@@ -110,7 +110,15 @@ export default function SessionsPage() {
   };
 
   return (
-    <BaseLayout title={t("sessions.title")} description={t("sessions.description")}>
+    <BaseLayout
+      headerAction={
+        <Link className="text-sm underline" to="/eval-examples">
+          {t("examples.library")}
+        </Link>
+      }
+      title={t("sessions.title")}
+      description={t("sessions.description")}
+    >
       <div className="@container/main space-y-6 px-4 lg:px-6">
         <SessionSearchForm
           draft={draft}

@@ -1,3 +1,4 @@
+import { ExampleCapture } from "./example-capture";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   EventPropertySection,
@@ -11,6 +12,7 @@ import {
   StreamSearchBox,
   streamOccurrences,
   turnHead,
+  turnPlace,
   turnSegmentOrder,
   type SessionTurn,
   type ShownSegment,
@@ -194,6 +196,13 @@ export default function SessionDetailPage() {
           : { status: "loading" },
     };
   });
+  const place = shownSegment && turns ? turnPlace(turns, shownSegment) : null;
+  const selectedTurn = place === null ? undefined : turns?.[place.turn];
+  const firstExchange = segmentQueries[0]?.data?.exchanges[0];
+  const exampleEvent =
+    selectedTurn?.label?.event_pk ??
+    firstExchange?.request_pk ??
+    firstExchange?.response_pk;
   const queryClient = useQueryClient();
   const loadConversation = React.useCallback(
     (eventPk: string) =>
@@ -318,6 +327,14 @@ export default function SessionDetailPage() {
                 labels={searchLabels}
               />
             </div>
+            {selectedTurn?.turn != null && exampleEvent && (
+              <ExampleCapture
+                key={exampleEvent}
+                event={exampleEvent}
+                index={selectedTurn.label?.entry_index}
+                turn={selectedTurn.turn}
+              />
+            )}
             <SessionStreamsView
               segments={streamsQuery.data.segments}
               turns={turns}

@@ -366,6 +366,7 @@ export interface PreviewWindow {
 
 /** The chosen part of one event's conversation. */
 export interface ConversationPreview {
+  source_incomplete?: boolean;
   event_pk: string;
   completeness: string | null;
   entries_total: number;

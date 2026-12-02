@@ -5,6 +5,7 @@ import { Navigate } from "react-router-dom";
 import Dashboard from "@/app/dashboard/page";
 import Comparison from "@/app/dashboard/comparison-page";
 import NotFound from "@/app/not-found/page";
+import EvalExamples from "@/app/sessions/eval-examples-page";
 import Sessions from "@/app/sessions/page";
 import SessionDetail from "@/app/sessions/detail-page";
 
@@ -26,6 +27,10 @@ export const routes: RouteConfig[] = [
   {
     path: "/comparison",
     element: <Comparison />,
+  },
+  {
+    path: "/eval-examples",
+    element: <EvalExamples />,
   },
   {
     path: "/sessions",
