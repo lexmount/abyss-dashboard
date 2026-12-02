@@ -36,6 +36,19 @@ export default defineConfig(({ command }) => {
         "/api": {
           target: devApiTarget,
           changeOrigin: true,
+          configure(proxy) {
+            proxy.on("proxyReq", (upstream) => {
+              // The dev proxy must never authorize a score import on behalf of a browser.
+              if (
+                upstream.method === "POST" &&
+                /^\/v1\/agent-usage\/events\/[^/]+\/scores$/u.test(
+                  new URL(upstream.path, devApiTarget).pathname,
+                )
+              ) {
+                upstream.removeHeader("authorization");
+              }
+            });
+          },
           headers: devProxyHeaders,
           rewrite: (requestPath) => requestPath.replace(/^\/api/, ""),
         },

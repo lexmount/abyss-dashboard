@@ -1,4 +1,3 @@
-import type { ExternalScore } from "@/api/usage";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   EventPropertySection,
@@ -356,7 +355,25 @@ export default function SessionDetailPage() {
                     }
                     properties={
                       <>
-                        <ExternalScores scores={eventQuery.data?.external_scores} />
+                        {eventQuery.data?.external_scores?.map((score) => (
+                          <EventPropertySection
+                            key={JSON.stringify([score.source, score.external_id])}
+                            title={t("sessions.event.externalScores")}
+                            rows={[
+                              {
+                                label: score.name,
+                                value: (
+                                  <>
+                                    <strong>{String(score.value)}</strong>
+                                    <div>
+                                      {score.source} · {score.external_id}
+                                    </div>
+                                  </>
+                                ),
+                              },
+                            ]}
+                          />
+                        ))}
                         <EventLocationProperties
                           location={eventQuery.data?.location}
                           sessionPk={sessionPk}
@@ -379,31 +396,6 @@ export default function SessionDetailPage() {
         ) : null}
       </div>
     </BaseLayout>
-  );
-}
-
-function ExternalScores({ scores }: { scores?: ExternalScore[] }) {
-  const { t } = useI18n();
-  if (!scores?.length) return null;
-  return (
-    <section className="border-b px-4 py-3">
-      <h3 className="text-muted-foreground mb-1.5 text-[11px] font-medium">
-        {t("sessions.event.externalScores")}
-      </h3>
-      <ul className="space-y-2 break-words text-xs">
-        {scores.map((score) => (
-          <li key={JSON.stringify([score.source, score.external_id])}>
-            <div className="flex flex-wrap justify-between gap-x-3">
-              <span>{score.name}</span>
-              <strong>{String(score.value)}</strong>
-            </div>
-            <div className="text-muted-foreground">
-              {score.source} · {score.external_id}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

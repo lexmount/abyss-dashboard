@@ -443,7 +443,7 @@ describe("SessionDetailPage subagents", () => {
   it("shows an imported false score and its source on the selected event", async () => {
     renderPage("/sessions/s-1?segment=c");
     const properties = await openProperties("r1");
-    const result = within(properties).getByText("Schema check").closest("li")!;
+    const result = within(properties).getByText("Schema check").closest("section")!;
     expect(result).toHaveTextContent("false");
     expect(result).toHaveTextContent("ci · run-42");
   });

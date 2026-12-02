@@ -33,8 +33,11 @@ repeated writes, distinct events, owner isolation and the rendered properties.
 
 ## Coordinated changes
 
-- [abyss-backend design](https://github.com/lexmount/abyss-backend/blob/attach-external-scores/docs/attach-external-scores.md)
-- [abyss-services design](https://github.com/lexmount/abyss-services/blob/attach-external-scores/docs/attach-external-scores.md)
-- [abyss-frontend design](https://github.com/lexmount/abyss-frontend/blob/attach-external-scores/docs/attach-external-scores.md)
+- [abyss-backend PR #30](https://github.com/lexmount/abyss-backend/pull/30)
+- [abyss-services PR #46](https://github.com/lexmount/abyss-services/pull/46)
+- [abyss-frontend PR #106](https://github.com/lexmount/abyss-frontend/pull/106)
 
 The pull request for this document links the test evidence and related pull requests.
+
+Integrations submit scores directly to the authenticated backend. Dashboard
+proxies reserve their deployment credential for dashboard operations.

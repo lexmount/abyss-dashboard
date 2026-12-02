@@ -77,6 +77,14 @@ function responseHeaders(headers) {
 
 export function proxyApiRequest(request, response, backendUrl, token) {
   const upstreamUrl = buildUpstreamUrl(request.url, backendUrl);
+  // Integrations authenticate to the backend directly when importing scores.
+  if (
+    request.method === "POST" &&
+    /^\/v1\/agent-usage\/events\/[^/]+\/scores$/u.test(upstreamUrl.pathname)
+  ) {
+    sendJson(response, 403, { error: "submit scores directly to the backend" });
+    return Promise.resolve();
+  }
   const transport = upstreamUrl.protocol === "https:" ? https : http;
 
   return new Promise((resolve) => {

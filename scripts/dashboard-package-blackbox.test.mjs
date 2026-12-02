@@ -239,6 +239,20 @@ test("the packed dashboard serves assets and securely proxies the backend", asyn
   assert.equal(backendRequests[0].headers.cookie, undefined);
   assert.equal(backendRequests[0].headers["x-forwarded-for"], "127.0.0.1");
 
+  const importScore = await fetch(
+    `${dashboardUrl}/api/v1/agent-usage/events/event-1/scores`,
+    {
+      method: "POST",
+      body: "{}",
+    },
+  );
+  assert.equal(importScore.status, 403);
+  assert.equal(
+    backendRequests.length,
+    1,
+    "score writes must not use the dashboard credential",
+  );
+
   await close(backend);
   const unavailable = await fetch(`${dashboardUrl}/api/healthz`);
   assert.equal(unavailable.status, 502);
