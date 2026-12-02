@@ -310,6 +310,15 @@ export default function SessionDetailPage() {
           </Card>
         ) : null}
 
+        <ExampleCapture
+          key={JSON.stringify([sessionPk, segment, anchoredEventId])}
+          selected={
+            selectedTurn?.turn != null && exampleEvent && !locatingEvent
+              ? { event: exampleEvent, turn: selectedTurn.turn }
+              : null
+          }
+        />
+
         {streamsQuery.data && turns && !locatingEvent ? (
           <div>
             {/* The search spans the whole session, so it sits above the
@@ -327,14 +336,6 @@ export default function SessionDetailPage() {
                 labels={searchLabels}
               />
             </div>
-            {selectedTurn?.turn != null && exampleEvent && (
-              <ExampleCapture
-                key={exampleEvent}
-                event={exampleEvent}
-
-                turn={selectedTurn.turn}
-              />
-            )}
             <SessionStreamsView
               segments={streamsQuery.data.segments}
               turns={turns}

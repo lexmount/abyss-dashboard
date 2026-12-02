@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -15,6 +15,7 @@ import type {
   SessionTurnsResponse,
   UsageEvent,
 } from "@/api/usage";
+import * as examples from "@/api/eval-examples";
 import { I18nProvider } from "@/contexts/i18n-context";
 import SessionDetailPage from "./detail-page";
 
@@ -131,6 +132,33 @@ describe("SessionDetailPage search", () => {
     for (const mock of Object.values(mocks)) {
       mock.mockReset();
     }
+  });
+
+  it("keeps an edited example open while the timeline reloads", async () => {
+    const load = vi.spyOn(examples, "readDraft").mockResolvedValue({
+      input: "Original input",
+      completeness: "complete",
+      omitted: [],
+    });
+    const client = renderPage("/sessions/s-1");
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /Capture example/ }));
+    const expected = await screen.findByRole("textbox", { name: "Expected result" });
+    await user.type(expected, "Corrected result");
+
+    mocks.fetchSessionTurns.mockReturnValue(new Promise(() => undefined));
+    await act(() => client.invalidateQueries({ queryKey: ["session-streams"] }));
+    await waitFor(() => expect(mocks.fetchSessionTurns).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("textbox", { name: "Expected result" })).toHaveValue(
+      "Corrected result",
+    );
+
+    load.mockRejectedValue(new Error("Offline"));
+    await act(() => client.invalidateQueries({ queryKey: ["example-draft"] }));
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("textbox", { name: "Expected result" })).toHaveValue(
+      "Corrected result",
+    );
   });
 
   it("steps through the backend's hits in page order, loading what the preview leaves out", async () => {
@@ -476,6 +504,7 @@ function renderPage(path: string) {
       </I18nProvider>
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 function Location() {

@@ -17,22 +17,31 @@ import { turnName } from "@/lib/stream-labels";
 
 type Source = { event: string; turn: number };
 
-export function ExampleCapture({ event, turn }: Source) {
-  const [open, setOpen] = useState(false);
+/** Keep the chosen source mounted while the timeline refreshes in the background. */
+export function ExampleCapture({ selected }: { selected: Source | null }) {
+  const [editing, setEditing] = useState<Source | null>(null);
   const { t, formatNumber } = useI18n();
-  const title = t("examples.capture", { turn: turnName(t, formatNumber, turn) });
+  const source = editing ?? selected;
+  if (!source) return null;
+  const title = t("examples.capture", { turn: turnName(t, formatNumber, source.turn) });
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={editing !== null}
+      onOpenChange={(open) => setEditing(open ? selected : null)}
+    >
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="my-2">
+        <Button variant="outline" size="sm">
           {title}
         </Button>
       </DialogTrigger>
-      <DialogContent aria-describedby={undefined}>
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        {open && <DraftLoader event={event} />}
+        {editing && <DraftLoader event={editing.event} />}
       </DialogContent>
     </Dialog>
   );
@@ -43,11 +52,12 @@ function DraftLoader({ event }: Omit<Source, "turn">) {
   const source = useQuery({
     queryKey: ["example-draft", event],
     queryFn: () => readDraft(event),
+    staleTime: Infinity,
     gcTime: 0,
   });
+  if (source.data) return <DraftForm event={event} initial={source.data} />;
   if (source.isError) return <p role="alert">{source.error.message}</p>;
-  if (!source.data) return <p role="status">{t("examples.loading")}</p>;
-  return <DraftForm event={event} initial={source.data} />;
+  return <p role="status">{t("examples.loading")}</p>;
 }
 
 function DraftForm({
