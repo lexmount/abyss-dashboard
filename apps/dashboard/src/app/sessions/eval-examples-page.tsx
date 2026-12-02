@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Button, Input, Card, CardContent } from "@lexmount.com/abyss-ui";
 import { BaseLayout } from "@/components/layouts/base-layout";
 import { useI18n } from "@/hooks/use-i18n";
+import { CaptureStatus } from "./capture-status";
 import { listExamples } from "@/api/eval-examples";
 
 export default function EvalExamplesPage() {
@@ -14,7 +15,8 @@ export default function EvalExamplesPage() {
     queryFn: ({ signal }) => listExamples(params, signal),
     gcTime: 0,
   });
-  const rows = query.data;
+  const rows = query.data?.items;
+  const nextBefore = query.data?.next_before;
   const dataset = params.get("dataset") ?? "";
   return (
     <BaseLayout title={t("examples.library")}>
@@ -51,11 +53,7 @@ export default function EvalExamplesPage() {
                 </dt>
                 <dd className="whitespace-pre-wrap break-words">{row.expected}</dd>
               </dl>
-              {row.source_incomplete && (
-                <p className="text-muted-foreground text-sm">
-                  {t("examples.incomplete")}
-                </p>
-              )}
+              <CaptureStatus capture={row} />
               <Link
                 className="text-sm underline"
                 to={`/sessions/${encodeURIComponent(row.session_pk)}?event=${encodeURIComponent(row.source_event)}`}
@@ -65,12 +63,12 @@ export default function EvalExamplesPage() {
             </CardContent>
           </Card>
         ))}
-        {rows?.length === 20 && (
+        {nextBefore != null && (
           <Button
             variant="outline"
             onClick={() => {
               const next = new URLSearchParams(params);
-              next.set("before", String(rows[rows.length - 1].position));
+              next.set("before", String(nextBefore));
               setParams(next);
             }}
           >

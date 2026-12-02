@@ -2,7 +2,7 @@
 
 Agent developers can preserve an observed failure and its corrected result in a named dataset. The example should be reproducible without copying other turns, tool results, or attachments.
 
-The session timeline opens an editable example for the selected turn. Its label identifies a single user entry to request at full length. When no label exists the user can supply input manually. The expected result starts blank. The saved examples view reads from the authenticated API and links back using the stable event key. Product shared snapshots have no editor.
+The session timeline opens an editable example for the selected turn. The label identifies the initiating event. Its draft endpoint reads every new user text block in order and preserves capture completeness and omitted categories. An unlabeled source starts with an empty editable input. The expected result starts blank. The saved examples view uses the next cursor provided by the authenticated API and links back using the stable event key. Product shared snapshots have no editor.
 
 ## Integration and verification
 

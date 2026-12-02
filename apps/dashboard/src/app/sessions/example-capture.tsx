@@ -10,13 +10,14 @@ import {
   DialogTrigger,
 } from "@lexmount.com/abyss-ui";
 import { useNavigate } from "react-router-dom";
+import { CaptureStatus } from "./capture-status";
 import { readDraft, saveExample } from "@/api/eval-examples";
 import { useI18n } from "@/hooks/use-i18n";
 import { turnName } from "@/lib/stream-labels";
 
-type Source = { event: string; index?: number; turn: number };
+type Source = { event: string; turn: number };
 
-export function ExampleCapture({ event, index, turn }: Source) {
+export function ExampleCapture({ event, turn }: Source) {
   const [open, setOpen] = useState(false);
   const { t, formatNumber } = useI18n();
   const title = t("examples.capture", { turn: turnName(t, formatNumber, turn) });
@@ -31,17 +32,17 @@ export function ExampleCapture({ event, index, turn }: Source) {
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        {open && <DraftLoader event={event} index={index} />}
+        {open && <DraftLoader event={event} />}
       </DialogContent>
     </Dialog>
   );
 }
 
-function DraftLoader({ event, index }: Omit<Source, "turn">) {
+function DraftLoader({ event }: Omit<Source, "turn">) {
   const { t } = useI18n();
   const source = useQuery({
-    queryKey: ["example-draft", event, index],
-    queryFn: () => readDraft(event, index),
+    queryKey: ["example-draft", event],
+    queryFn: () => readDraft(event),
     gcTime: 0,
   });
   if (source.isError) return <p role="alert">{source.error.message}</p>;
@@ -122,9 +123,7 @@ function DraftForm({
           onChange={(e) => setExpected(e.target.value)}
         />
       </label>
-      {initial.incomplete && (
-        <p className="text-muted-foreground text-sm">{t("examples.incomplete")}</p>
-      )}
+      <CaptureStatus capture={initial} />
       {save.isError && <p role="alert">{save.error.message}</p>}
       <Button
         type="submit"

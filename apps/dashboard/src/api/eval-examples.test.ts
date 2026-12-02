@@ -1,38 +1,38 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { readDraft } from "./eval-examples";
+import { readDraft, saveExample, listExamples } from "./eval-examples";
 
 afterEach(() => vi.unstubAllGlobals());
-
-it("selects the complete labeled user entry and preserves capture omission", async () => {
-  const fetch = vi.fn().mockResolvedValue(
-    Response.json({
-      chunks: [{ from: 3, entries: [{ role: "user", text: "correct this" }] }],
-      source_incomplete: true,
-      completeness: "complete",
-    }),
-  );
+it("loads a source projection and retains its independent capture markers", async () => {
+  const draft = {
+    input: "First block\nSecond block",
+    completeness: "partial",
+    omitted: ["images"],
+  };
+  const fetch = vi.fn().mockResolvedValue(Response.json(draft));
   vi.stubGlobal("fetch", fetch);
-  expect(await readDraft("source", 3)).toEqual({
-    input: "correct this",
-    incomplete: true,
-  });
-  expect(fetch.mock.calls[0][0]).toBe(
-    "/api/v1/agent-usage/events/source/conversation?entries=3",
-  );
+  expect(await readDraft("key")).toEqual(draft);
+  expect(fetch.mock.calls[0][0]).toBe("/api/v1/agent-usage/eval-examples/source/key");
 });
-
-it("leaves a missing label or tool entry for manual input", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockImplementation(() =>
-      Promise.resolve(
-        Response.json({
-          chunks: [{ from: 0, entries: [{ role: "tool_result", text: "unrelated" }] }],
-          completeness: null,
-        }),
-      ),
-    ),
+it("writes only confirmed fields and follows the server's dataset cursor", async () => {
+  const format = {
+    dataset: "time",
+    source_event: "source",
+    input: "edited",
+    expected: "corrected",
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(null))
+    .mockResolvedValueOnce(Response.json({ items: [], next_before: null }));
+  vi.stubGlobal("fetch", fetch);
+  await saveExample("submission", format);
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual(format);
+  const params = new URLSearchParams({ dataset: "time", before: "13" });
+  expect(await listExamples(params, new AbortController().signal)).toEqual({
+    items: [],
+    next_before: null,
+  });
+  expect(fetch.mock.calls[1][0]).toBe(
+    "/api/v1/agent-usage/eval-examples?dataset=time&before=13",
   );
-  expect(await readDraft("source", undefined)).toEqual({ input: "", incomplete: true });
-  expect(await readDraft("source", 0)).toEqual({ input: "", incomplete: true });
 });

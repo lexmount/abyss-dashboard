@@ -17,7 +17,7 @@ export const messages = {
     "examples.expected": "\u671f\u671b\u7ed3\u679c",
     "examples.save": "\u4fdd\u5b58\u6837\u4f8b",
     "examples.source": "\u6253\u5f00\u6765\u6e90\u8f6e\u6b21",
-    "examples.incomplete": "\u6765\u6e90\u6709\u7701\u7565\u5185\u5bb9",
+    "examples.unavailable": "\u672a\u91c7\u96c6\u4f1a\u8bdd\u6b63\u6587",
     "examples.empty": "\u5f53\u524d\u6ca1\u6709\u6837\u4f8b",
     "examples.next": "\u66f4\u65e9\u7684\u6837\u4f8b",
     "examples.filter": "\u7b5b\u9009\u6837\u4f8b\u96c6",
@@ -286,7 +286,7 @@ export const messages = {
     "examples.expected": "Expected result",
     "examples.save": "Save example",
     "examples.source": "Open source turn",
-    "examples.incomplete": "Source capture is incomplete",
+    "examples.unavailable": "Source conversation unavailable",
     "examples.empty": "No examples in this selection",
     "examples.next": "Older examples",
     "examples.filter": "Filter by dataset",
@@ -562,8 +562,8 @@ export const messages = {
     "examples.expected": "\u671f\u5f85\u3059\u308b\u7d50\u679c",
     "examples.save": "\u30b5\u30f3\u30d7\u30eb\u3092\u4fdd\u5b58",
     "examples.source": "\u5143\u306e\u30bf\u30fc\u30f3\u3092\u958b\u304f",
-    "examples.incomplete":
-      "\u8a18\u9332\u306b\u306f\u7701\u7565\u304c\u3042\u308a\u307e\u3059",
+    "examples.unavailable":
+      "\u4f1a\u8a71\u672c\u6587\u306f\u8a18\u9332\u3055\u308c\u3066\u3044\u307e\u305b\u3093",
     "examples.empty": "\u30b5\u30f3\u30d7\u30eb\u306f\u3042\u308a\u307e\u305b\u3093",
     "examples.next": "\u4ee5\u524d\u306e\u30b5\u30f3\u30d7\u30eb",
     "examples.filter":

@@ -331,7 +331,7 @@ export default function SessionDetailPage() {
               <ExampleCapture
                 key={exampleEvent}
                 event={exampleEvent}
-                index={selectedTurn.label?.entry_index}
+
                 turn={selectedTurn.turn}
               />
             )}

@@ -1,5 +1,5 @@
 import { fetchJson } from "./http";
-import { fetchEventConversation } from "./usage";
+
 const endpoint = "/api/v1/agent-usage/eval-examples";
 
 export interface ExampleFields {
@@ -9,24 +9,23 @@ export interface ExampleFields {
   source_event: string;
 }
 
-export interface SavedExample extends ExampleFields {
-  session_pk: string;
-  position: number;
-  source_incomplete: boolean;
+export interface SourceCapture {
+  completeness: string | null;
+  omitted: string[];
 }
 
-/** The label points into the new user input. Other entries are outside the preview window. */
-export async function readDraft(event: string, index: number | undefined) {
-  const preview = await fetchEventConversation(
-    event,
-    index === undefined ? { entries: "0", textPreview: 0 } : { entries: String(index) },
-  );
-  const chunk = preview.chunks.find((item) => item.from === index);
-  const entry = chunk?.entries[0];
-  return {
-    input: entry?.role === "user" ? (entry.text ?? "") : "",
-    incomplete: preview.source_incomplete ?? preview.completeness !== "complete",
-  };
+export interface ExampleDraft extends SourceCapture {
+  input: string;
+}
+
+export interface SavedExample extends ExampleFields, SourceCapture {
+  session_pk: string;
+  position: number;
+}
+
+/** Load only the new user text blocks and the capture status for the source event. */
+export function readDraft(event: string) {
+  return fetchJson<ExampleDraft>(endpoint + "/source/" + encodeURIComponent(event));
 }
 
 export function saveExample(submission: string, fields: ExampleFields) {
@@ -38,5 +37,8 @@ export function saveExample(submission: string, fields: ExampleFields) {
 }
 
 export function listExamples(params: URLSearchParams, signal: AbortSignal) {
-  return fetchJson<SavedExample[]>(endpoint + "?" + params.toString(), { signal });
+  return fetchJson<{ items: SavedExample[]; next_before: number | null }>(
+    endpoint + "?" + params.toString(),
+    { signal },
+  );
 }
