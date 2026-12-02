@@ -1,4 +1,8 @@
 import { Copy, ImageIcon, X } from "lucide-react";
+import {
+  AnnotatedResponse,
+  type ResponseAnnotationControls,
+} from "./annotated-response";
 import * as React from "react";
 import { Badge } from "../components/badge";
 import { Button } from "../components/button";
@@ -145,6 +149,8 @@ export interface SessionEventInspectorTab {
 }
 
 export interface SessionEventInspectorProps {
+  annotations?: ResponseAnnotationControls;
+  annotationStatus?: React.ReactNode;
   detail: SessionEventDetailState;
   /** The panel's heading; `labels.title` when absent. */
   heading?: string;
@@ -178,6 +184,8 @@ export interface SessionEventInspectorProps {
 
 /** One raw event with every recorded field, as a side panel or embedded. */
 export function SessionEventInspector({
+  annotations,
+  annotationStatus,
   detail,
   heading,
   extraTabs = [],
@@ -285,12 +293,18 @@ export function SessionEventInspector({
         </div>
       ) : tab === "content" ? (
         conversation ? (
-          <ConversationPanel
-            conversation={conversation}
-            focusEntry={focusEntry}
-            formatNumber={formatNumber}
-            labels={labels}
-          />
+          <>
+            {annotationStatus}
+            <ConversationPanel
+              annotations={
+                event?.event_type === "response" ? annotations : undefined
+              }
+              conversation={conversation}
+              focusEntry={focusEntry}
+              formatNumber={formatNumber}
+              labels={labels}
+            />
+          </>
         ) : (
           <div className="text-muted-foreground p-4 text-sm italic">
             {labels.noText}
@@ -492,16 +506,21 @@ function entryPreview(text: string): string | null {
       break;
     }
   }
-  return end < text.length ? text.slice(0, end) : null;
+  if (end === text.length) return null;
+  // Every selectable preview must end at a valid boundary in the source.
+  if ((text.codePointAt(end - 1) ?? 0) > 0xffff) end -= 1;
+  return text.slice(0, end);
 }
 
 /** The conversation's entries in recorded order, one per protocol block. */
 function ConversationPanel({
+  annotations,
   conversation,
   focusEntry,
   formatNumber,
   labels,
 }: {
+  annotations?: ResponseAnnotationControls;
   conversation: Conversation;
   focusEntry: { index: number; request: number } | null;
   formatNumber: (value: number) => string;
@@ -529,6 +548,8 @@ function ConversationPanel({
           {entries.map((entry, index) => (
             <ConversationEntryItem
               key={index}
+              index={index}
+              annotations={entry.role === "assistant" ? annotations : undefined}
               entry={entry}
               instruction={index < instructions}
               focusRequest={
@@ -545,12 +566,16 @@ function ConversationPanel({
 }
 
 function ConversationEntryItem({
+  index,
+  annotations,
   entry,
   instruction,
   focusRequest,
   formatNumber,
   labels,
 }: {
+  index: number;
+  annotations?: ResponseAnnotationControls;
   entry: ConversationEntry;
   /** Part of the system prompt the conversation starts with. */
   instruction: boolean;
@@ -561,6 +586,11 @@ function ConversationEntryItem({
 }) {
   const [expanded, setExpanded] = React.useState(focusRequest !== null);
   const preview = React.useMemo(() => entryPreview(entry.text), [entry.text]);
+  const notes = React.useMemo(
+    () => annotations?.notes.filter((note) => note.entry_index === index) ?? [],
+    [annotations?.notes, index],
+  );
+  const clipped = preview !== null && !expanded && notes.length === 0;
   const tool = entry.role === "tool_call" || entry.role === "tool_result";
   const ref = React.useRef<HTMLLIElement>(null);
   // A chosen entry opens whole and comes to the top of the tab, which
@@ -602,15 +632,25 @@ function ConversationEntryItem({
       </div>
       {entry.text ? (
         <>
-          <pre
-            className={cn(
-              "mt-1.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap",
-              tool && "bg-muted/30 rounded-md border p-2",
-            )}
-          >
-            {preview !== null && !expanded ? `${preview}…` : entry.text}
-          </pre>
-          {preview !== null ? (
+          {annotations ? (
+            <AnnotatedResponse
+              index={index}
+              text={clipped ? preview : entry.text}
+              notes={notes}
+              controls={annotations}
+              clipped={clipped}
+            />
+          ) : (
+            <pre
+              className={cn(
+                "mt-1.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap",
+                tool && "bg-muted/30 rounded-md border p-2",
+              )}
+            >
+              {preview !== null && !expanded ? `${preview}…` : entry.text}
+            </pre>
+          )}
+          {preview !== null && notes.length === 0 ? (
             <button
               type="button"
               className="text-ring mt-1 text-xs underline-offset-4 hover:underline"
