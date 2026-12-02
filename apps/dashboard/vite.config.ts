@@ -36,18 +36,17 @@ export default defineConfig(({ command }) => {
         "/api": {
           target: devApiTarget,
           changeOrigin: true,
-          configure(proxy) {
-            proxy.on("proxyReq", (upstream) => {
-              // The dev proxy must never authorize a score import on behalf of a browser.
-              if (
-                upstream.method === "POST" &&
-                /^\/v1\/agent-usage\/events\/[^/]+\/scores$/u.test(
-                  new URL(upstream.path, devApiTarget).pathname,
-                )
-              ) {
-                upstream.removeHeader("authorization");
-              }
-            });
+          bypass(request) {
+            if (request.method !== "POST") return;
+            // Only the existing ingestion and comparison endpoints use proxied POST.
+            // Vite rejects other writes before constructing an authenticated request.
+            const pathname = new URL(request.url ?? "/", devApiTarget).pathname;
+            if (
+              pathname !== "/api/v1/agent-usage/events" &&
+              pathname !== "/api/v1/agent-usage/comparison"
+            ) {
+              return false;
+            }
           },
           headers: devProxyHeaders,
           rewrite: (requestPath) => requestPath.replace(/^\/api/, ""),
