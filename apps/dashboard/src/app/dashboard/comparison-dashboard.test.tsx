@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import type { ComponentProps } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type {
@@ -54,7 +55,9 @@ it("keeps rows paired with their previous time axis and retains heatmap data whi
   render(
     <QueryClientProvider client={client}>
       <I18nProvider>
-        <ComparisonDashboard />
+        <MemoryRouter>
+          <ComparisonDashboard />
+        </MemoryRouter>
       </I18nProvider>
     </QueryClientProvider>,
   );
@@ -108,7 +111,9 @@ it("does not carry the previous owner's snapshot into a different authorization 
   const view = (scope: "mine" | "global") => (
     <QueryClientProvider client={client}>
       <I18nProvider>
-        <ComparisonDashboard scope={scope} />
+        <MemoryRouter>
+          <ComparisonDashboard scope={scope} />
+        </MemoryRouter>
       </I18nProvider>
     </QueryClientProvider>
   );

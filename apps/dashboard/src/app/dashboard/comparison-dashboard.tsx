@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   UsageComparisonChart,
@@ -66,6 +67,22 @@ export function ComparisonDashboard({
       query?.queryKey[1] === scope ? keepPreviousData(previous) : undefined,
     enabled,
   });
+  const { hash, key } = useLocation();
+  const lastAnchorVisit = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    // The chart above the anchor changes height when its first request finishes.
+    if (
+      hash === "#cache-read" &&
+      !comparison.isPending &&
+      lastAnchorVisit.current !== key
+    ) {
+      document
+        .getElementById("cache-read")
+        ?.scrollIntoView({ block: "start", behavior: "instant" });
+      lastAnchorVisit.current = key;
+    }
+  }, [hash, key, comparison.isPending]);
+
   const labels: UsageComparisonLabels = {
     tokens: t("comparison.tokens"),
     activity: t("comparison.activity"),
