@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   UsageComparisonChart,
   UsageActivityHeatmap,
@@ -13,6 +13,7 @@ import {
   type UsageFiltersValue,
   type ComparisonDimension,
 } from "@lexmount.com/abyss-ui";
+import { CacheReadPanel } from "./cache-read-panel";
 import { TimeRangeField } from "@/components/time-range-field";
 import { fetchJson } from "@/api/http";
 import { useI18n } from "@/hooks/use-i18n";
@@ -25,6 +26,7 @@ export function ComparisonDashboard({
   enabled?: boolean;
 }) {
   const { t, locale } = useI18n();
+  const queryClient = useQueryClient();
   const [now, setNow] = useState(() => new Date());
   const [selection, setSelection] = useState(() => defaultComparison(now));
   const [activityNow, setActivityNow] = useState(() => new Date());
@@ -90,8 +92,13 @@ export function ComparisonDashboard({
     requests: t("comparison.requests"),
   };
   const refreshComparison = () => {
-    if (selection.range === "custom") void comparison.refetch();
-    else setNow(new Date());
+    if (selection.range === "custom") {
+      void comparison.refetch();
+      void queryClient.invalidateQueries({
+        queryKey: ["cache-read", scope, buckets, selection.filters],
+        exact: true,
+      });
+    } else setNow(new Date());
   };
   return (
     <div className="space-y-6">
@@ -125,6 +132,12 @@ export function ComparisonDashboard({
         }}
         labels={labels}
         locale={locale}
+      />
+      <CacheReadPanel
+        scope={scope}
+        buckets={buckets}
+        filters={selection.filters}
+        enabled={enabled}
       />
       <UsageActivityHeatmap
         filters={activityFilters}

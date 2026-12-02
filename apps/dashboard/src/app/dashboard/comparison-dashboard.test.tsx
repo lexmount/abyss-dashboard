@@ -67,12 +67,13 @@ it("keeps rows paired with their previous time axis and retains heatmap data whi
   const previousChart = screen.getByTestId("comparison-data").textContent;
   const previousActivity = screen.getByTestId("activity-data").textContent;
   let complete: (value: UsageComparisonData) => void = () => {};
-  vi.mocked(fetchJson).mockImplementation(
-    () =>
-      new Promise((resolve) => {
-        complete = resolve;
-      }),
-  );
+  vi.mocked(fetchJson).mockImplementation((_url, init) => {
+    if (JSON.parse(String(init?.body)).measure === "cache_read")
+      return Promise.resolve({ cache_rows: [] });
+    return new Promise((resolve) => {
+      complete = resolve;
+    });
+  });
 
   fireEvent.click(screen.getByRole("button", { name: "Change range" }));
   await waitFor(() =>

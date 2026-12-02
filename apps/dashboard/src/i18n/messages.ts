@@ -8,8 +8,21 @@ export type Language = (typeof languageOptions)[number]["value"];
 
 export const defaultLanguage: Language = "zh";
 
+const cacheMessages = {
+  "cache.title": "Input cache reads by model",
+  "cache.rate": "Cache-read rate",
+  "cache.input": "Comparable input",
+  "cache.unknown": "Unknown events",
+  "cache.read": "Read tokens",
+  "cache.trend": "Time trend",
+  "cache.basis": "Token accounting",
+  "cache.note":
+    "OpenAI-style input totals include cache reads and writes. Anthropic Messages reports them separately. Abyss counts ordinary input, cache reads and cache writes once each. Output is excluded. Omitted usage, requests without input and Claude Web estimates without cache evidence have unknown input volume.",
+} as const;
+
 export const messages = {
   zh: {
+    ...cacheMessages,
     "brand.name": "Abyss",
     "comparison.tab": "分析",
     "comparison.tokens": "Token 总量对比",
@@ -266,6 +279,7 @@ export const messages = {
     "timeRange.last7Days": "最近 7 天",
   },
   en: {
+    ...cacheMessages,
     "brand.name": "Abyss",
     "comparison.tab": "Analytics",
     "comparison.tokens": "Token comparison",
@@ -529,6 +543,7 @@ export const messages = {
     "timeRange.last7Days": "Last 7 days",
   },
   ja: {
+    ...cacheMessages,
     "brand.name": "アビス",
     "comparison.tab": "分析",
     "comparison.tokens": "Token 使用量の比較",

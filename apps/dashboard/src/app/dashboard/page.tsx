@@ -294,6 +294,12 @@ export function UsageDashboard() {
           unavailable={summaryQuery.isError}
         />
 
+        <Link
+          className="text-sm font-medium underline underline-offset-4"
+          to={"/comparison#cache-read"}
+        >
+          {t("cache.title")}
+        </Link>
         <TokenChart
           rows={chartRows ?? emptyChartRows}
           loading={chartRows === null && chartError === null}
