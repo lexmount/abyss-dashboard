@@ -19,7 +19,7 @@ const topicMessages = {
   "topics.documentation": "Documentation",
   "topics.troubleshooting": "Troubleshooting",
   "topics.unclassified": "Unclassified",
-  "topics.run": "Classify {count} sessions",
+  "topics.run": "Classify selected ({count})",
   "topics.running": "Classifying…",
   "topics.results": "Topic counts",
   "topics.noBody": "No captured user text in this period.",

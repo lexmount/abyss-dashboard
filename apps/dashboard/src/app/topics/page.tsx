@@ -227,6 +227,8 @@ function Trial({ range }: { range: ResolvedTimeRange }) {
                           {text ?? t("topics.noBody")}
                         </p>
                         <Link
+                          target="_blank"
+                          rel="noopener noreferrer"
                           className="text-primary w-fit break-all underline"
                           to={`/sessions/${encodeURIComponent(session.session_pk)}${event ? "?event=" + encodeURIComponent(event) : ""}`}
                         >
