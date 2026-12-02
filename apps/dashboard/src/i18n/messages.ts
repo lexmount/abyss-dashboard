@@ -17,7 +17,7 @@ const cacheMessages = {
   "cache.trend": "Time trend",
   "cache.basis": "Token accounting",
   "cache.note":
-    "OpenAI-style input totals include cache reads and writes. Anthropic Messages reports them separately. Abyss counts ordinary input, cache reads and cache writes once each. Output is excluded. Omitted usage, requests without input and Claude Web input without cache evidence have unknown comparable volume. Legacy Claude Desktop / Anthropic records without a path can also contain estimates.",
+    "OpenAI-style input totals include cache reads and writes. Anthropic Messages reports them separately. Abyss counts ordinary input, cache reads and cache writes once each. Output is excluded. Omitted usage, requests without input and Claude Web input without cache evidence have unknown comparable volume. Pathless historical Claude Desktop records may contain estimates. Legacy gateways with ambiguous cache accounting are also unknown.",
 } as const;
 
 export const messages = {
