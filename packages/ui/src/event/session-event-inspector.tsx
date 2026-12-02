@@ -506,7 +506,10 @@ function entryPreview(text: string): string | null {
       break;
     }
   }
-  return end < text.length ? text.slice(0, end) : null;
+  if (end === text.length) return null;
+  // Every selectable preview must end at a valid boundary in the source.
+  if ((text.codePointAt(end - 1) ?? 0) > 0xffff) end -= 1;
+  return text.slice(0, end);
 }
 
 /** The conversation's entries in recorded order, one per protocol block. */

@@ -190,6 +190,53 @@ describe("SessionEventInspector", () => {
     ]);
   });
 
+  it("allows a selection through the last whole character in a folded response", () => {
+    const prefix = "a".repeat(999);
+    const save = vi.fn().mockResolvedValue(undefined);
+    const { container } = render(
+      <SessionEventInspector
+        detail={{
+          status: "ready",
+          event: eventWithConversation("response", {
+            entries: [{ role: "assistant", text: prefix + "😀end" }],
+          }),
+        }}
+        annotations={{
+          notes: [],
+          save,
+          labels: {
+            add: "Annotate",
+            save: "Save",
+            cancel: "Cancel",
+            note: "Note",
+          },
+        }}
+        attachmentUrl={String}
+        formatDateTime={String}
+        formatNumber={String}
+        labels={labels}
+      />,
+    );
+    const pre = container.querySelector("pre")!;
+    expect(pre.textContent).toBe(prefix);
+    const range = document.createRange();
+    range.selectNodeContents(pre);
+    document.getSelection()!.removeAllRanges();
+    document.getSelection()!.addRange(range);
+    fireEvent(document, new Event("selectionchange"));
+    fireEvent.click(screen.getByRole("button", { name: "Annotate" }));
+    fireEvent.change(screen.getByLabelText("Note"), {
+      target: { value: "Until the fold" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenCalledWith({
+      entry_index: 0,
+      start_offset: 0,
+      end_offset: 999,
+      note: "Until the fold",
+    });
+  });
+
   it("embeds only the tabs, without the panel header, close, or resize", () => {
     render(
       <SessionEventInspector
