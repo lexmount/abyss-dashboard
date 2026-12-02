@@ -77,7 +77,7 @@ export function FileAccessTable() {
                     <TableCell>{event.agent}</TableCell>
                     <TableCell>{event.platform}</TableCell>
                     <TableCell>{t(`files.${request.operation}`)}</TableCell>
-                    <TableCell className="min-w-48 max-w-md whitespace-normal break-all font-mono">
+                    <TableCell className="min-w-48 max-w-md whitespace-pre-wrap break-all font-mono">
                       {request.path}
                     </TableCell>
                     <TableCell>

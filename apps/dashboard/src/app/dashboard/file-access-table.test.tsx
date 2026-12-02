@@ -26,7 +26,7 @@ it("continues through an empty scan page and links the requested operation to it
           agent: "codex",
           platform: "linux",
           requests: [
-            { tool: "exec_command", path: "tools/check.py", operation: "execute" },
+            { tool: "exec_command", path: "tools/check  one.py", operation: "execute" },
           ],
         },
       ],
@@ -41,7 +41,9 @@ it("continues through an empty scan page and links the requested operation to it
     </QueryClientProvider>,
   );
   fireEvent.click(await screen.findByRole("button"));
-  expect(await screen.findByText("tools/check.py")).toBeInTheDocument();
+  const path = await screen.findByText("tools/check one.py");
+  expect(path.textContent).toBe("tools/check  one.py");
+  expect(path).toHaveClass("whitespace-pre-wrap");
   expect(screen.getByText("linux")).toBeInTheDocument();
   expect(screen.getByRole("link")).toHaveAttribute(
     "href",
