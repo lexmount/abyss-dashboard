@@ -1,0 +1,57 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { fetchJson } from "@/api/http";
+import { I18nProvider } from "@/contexts/i18n-context";
+import { FileAccessTable } from "./file-access-table";
+
+vi.mock("@/api/http", () => ({ fetchJson: vi.fn() }));
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+it("continues through an empty scan page and links the requested operation to its source turn", async () => {
+  const next = { before: "2026-12-01T01:02:03Z", before_id: "event-2" };
+  vi.mocked(fetchJson)
+    .mockResolvedValueOnce({ events: [], next })
+    .mockResolvedValueOnce({
+      events: [
+        {
+          event_pk: "event-1",
+          session_pk: "session-1",
+          session_id: "audit-test",
+          turn: 3,
+          observed_at: "2026-12-01T01:02:00Z",
+          agent: "codex",
+          platform: "linux",
+          requests: [
+            { tool: "exec_command", path: "tools/check.py", operation: "execute" },
+          ],
+        },
+      ],
+      next: null,
+    });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <I18nProvider>
+        <FileAccessTable />
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button"));
+  expect(await screen.findByText("tools/check.py")).toBeInTheDocument();
+  expect(screen.getByText("linux")).toBeInTheDocument();
+  expect(screen.getByRole("link")).toHaveAttribute(
+    "href",
+    "/sessions/session-1?event=event-1",
+  );
+  expect(screen.getByRole("link")).toHaveTextContent("3");
+  expect(screen.getByRole("time")).toHaveAttribute("datetime", "2026-12-01T01:02:00Z");
+  expect(vi.mocked(fetchJson).mock.calls[1][0]).toContain(
+    new URLSearchParams(next).toString(),
+  );
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  client.clear();
+});

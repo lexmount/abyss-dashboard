@@ -10,6 +10,15 @@ export const defaultLanguage: Language = "zh";
 
 export const messages = {
   zh: {
+    "files.title": "\u6587\u4ef6\u8bbf\u95ee\u8bf7\u6c42",
+    "files.operation": "\u8bf7\u6c42\u7684\u64cd\u4f5c",
+    "files.path": "\u6587\u4ef6\u8def\u5f84",
+    "files.read": "\u8bfb\u53d6",
+    "files.write": "\u5199\u5165",
+    "files.execute": "\u6267\u884c",
+    "files.empty":
+      "\u5df2\u67e5\u770b\u7684\u54cd\u5e94\u4e2d\u6ca1\u6709\u53ef\u8bc6\u522b\u7684\u6587\u4ef6\u8bf7\u6c42\u3002",
+    "files.older": "\u67e5\u770b\u66f4\u65e9\u7684\u54cd\u5e94",
     "sessions.event.annotationAdd": "\u6279\u6ce8\u6240\u9009\u6587\u5b57",
     "sessions.event.annotationNote": "\u6279\u6ce8",
     "sessions.event.annotationSave": "\u4fdd\u5b58",
@@ -271,6 +280,14 @@ export const messages = {
     "timeRange.last7Days": "最近 7 天",
   },
   en: {
+    "files.title": "File access requests",
+    "files.operation": "Requested operation",
+    "files.path": "File path",
+    "files.read": "Read",
+    "files.write": "Write",
+    "files.execute": "Execute",
+    "files.empty": "No recognized file requests in the responses shown.",
+    "files.older": "Load older responses",
     "sessions.event.annotationAdd": "Annotate selection",
     "sessions.event.annotationNote": "Review note",
     "sessions.event.annotationSave": "Save",
@@ -539,6 +556,15 @@ export const messages = {
     "timeRange.last7Days": "Last 7 days",
   },
   ja: {
+    "files.title": "\u30d5\u30a1\u30a4\u30eb\u30a2\u30af\u30bb\u30b9\u8981\u6c42",
+    "files.operation": "\u8981\u6c42\u3055\u308c\u305f\u64cd\u4f5c",
+    "files.path": "\u30d5\u30a1\u30a4\u30eb\u30d1\u30b9",
+    "files.read": "\u8aad\u307f\u53d6\u308a",
+    "files.write": "\u66f8\u304d\u8fbc\u307f",
+    "files.execute": "\u5b9f\u884c",
+    "files.empty":
+      "\u8868\u793a\u4e2d\u306e\u5fdc\u7b54\u306b\u8a72\u5f53\u3059\u308b\u30d5\u30a1\u30a4\u30eb\u8981\u6c42\u306f\u3042\u308a\u307e\u305b\u3093\u3002",
+    "files.older": "\u4ee5\u524d\u306e\u5fdc\u7b54\u3092\u8868\u793a",
     "sessions.event.annotationAdd":
       "\u9078\u629e\u7bc4\u56f2\u306b\u6ce8\u91c8\u3092\u8ffd\u52a0",
     "sessions.event.annotationNote": "\u6ce8\u91c8",
