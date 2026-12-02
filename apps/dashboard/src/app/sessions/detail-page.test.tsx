@@ -376,6 +376,9 @@ describe("SessionDetailPage subagents", () => {
     mocks.fetchUsageEvent.mockImplementation((eventPk: string) =>
       Promise.resolve({
         id: eventPk,
+        external_scores: [
+          { name: "Schema check", source: "ci", external_id: "run-42", value: false },
+        ],
         event_id: eventPk,
         session_pk: "s-1",
         session_id: "session-1",
@@ -435,6 +438,14 @@ describe("SessionDetailPage subagents", () => {
     await openProperties("r1");
 
     expect(document.querySelector("[data-spawned]")).toBeNull();
+  });
+
+  it("shows an imported false score and its source on the selected event", async () => {
+    renderPage("/sessions/s-1?segment=c");
+    const properties = await openProperties("r1");
+    const result = within(properties).getByText("Schema check").closest("li")!;
+    expect(result).toHaveTextContent("false");
+    expect(result).toHaveTextContent("ci · run-42");
   });
 
   it("shows the event's location and the ids it declared", async () => {

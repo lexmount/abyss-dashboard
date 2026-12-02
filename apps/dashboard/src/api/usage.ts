@@ -92,7 +92,15 @@ export interface EventTokenUsage {
 export type EventHttpHeader =
   { name: string; value: string } | { name: string; value_base64: string };
 
+export interface ExternalScore {
+  name: string;
+  source: string;
+  external_id: string;
+  value: number | string | boolean;
+}
+
 export interface UsageEvent extends UsageEventListItem {
+  external_scores?: ExternalScore[];
   purpose: string | null;
   declared: {
     subagent_id: string | null;

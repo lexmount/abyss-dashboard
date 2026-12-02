@@ -1,3 +1,4 @@
+import type { ExternalScore } from "@/api/usage";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   EventPropertySection,
@@ -124,8 +125,8 @@ export default function SessionDetailPage() {
     queryKey: ["usage-event", inspectedEventId],
     queryFn: () => fetchUsageEvent(inspectedEventId ?? ""),
     enabled: inspectedEventId !== null,
-    // Persisted events never change, so a loaded event stays valid.
-    staleTime: Infinity,
+    // Reopening a recorded event can reveal newly imported scores.
+    staleTime: 0,
   });
 
   // Navigations land in a later render, so a change made before the last one
@@ -354,11 +355,14 @@ export default function SessionDetailPage() {
                       focusedEntry?.eventPk === inspectedEventId ? focusedEntry : null
                     }
                     properties={
-                      <EventLocationProperties
-                        location={eventQuery.data?.location}
-                        sessionPk={sessionPk}
-                        eventPk={inspectedEventId}
-                      />
+                      <>
+                        <ExternalScores scores={eventQuery.data?.external_scores} />
+                        <EventLocationProperties
+                          location={eventQuery.data?.location}
+                          sessionPk={sessionPk}
+                          eventPk={inspectedEventId}
+                        />
+                      </>
                     }
                     onClose={() =>
                       updateParams({ [inspectSearchParam]: null }, { replace: true })
@@ -375,6 +379,31 @@ export default function SessionDetailPage() {
         ) : null}
       </div>
     </BaseLayout>
+  );
+}
+
+function ExternalScores({ scores }: { scores?: ExternalScore[] }) {
+  const { t } = useI18n();
+  if (!scores?.length) return null;
+  return (
+    <section className="border-b px-4 py-3">
+      <h3 className="text-muted-foreground mb-1.5 text-[11px] font-medium">
+        {t("sessions.event.externalScores")}
+      </h3>
+      <ul className="space-y-2 break-words text-xs">
+        {scores.map((score) => (
+          <li key={JSON.stringify([score.source, score.external_id])}>
+            <div className="flex flex-wrap justify-between gap-x-3">
+              <span>{score.name}</span>
+              <strong>{String(score.value)}</strong>
+            </div>
+            <div className="text-muted-foreground">
+              {score.source} · {score.external_id}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
