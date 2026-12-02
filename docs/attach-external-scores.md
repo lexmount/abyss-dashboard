@@ -28,7 +28,12 @@ The session inspector presents the score name, value, source and result ID
 in the event properties. An older API can omit the collection. The host
 uses the existing event query and renders externally supplied strings as text.
 
-Deploy the API before its companion UI. Verification covers scalar values,
+Upgrade every standalone dashboard proxy before deploying the backend with score
+imports, or roll out both components atomically. Older dashboard proxies attach
+their bearer credential to score writes. The updated dashboard supports backends
+that omit the score collection.
+
+Verification covers scalar values,
 repeated writes, distinct events, owner isolation and the rendered properties.
 
 ## Coordinated changes
