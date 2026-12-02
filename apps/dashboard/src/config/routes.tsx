@@ -2,6 +2,7 @@ import { Navigate } from "react-router-dom";
 // Pages load with the app rather than on demand: a lazy page suspends its
 // first render, and React then holds the page back for its fallback before
 // any data request starts, which cost every visit about 300 ms.
+import ResponseChecks from "@/app/response-checks/page";
 import Dashboard from "@/app/dashboard/page";
 import Comparison from "@/app/dashboard/comparison-page";
 import NotFound from "@/app/not-found/page";
@@ -27,6 +28,7 @@ export const routes: RouteConfig[] = [
     path: "/comparison",
     element: <Comparison />,
   },
+  { path: "/response-checks", element: <ResponseChecks /> },
   {
     path: "/sessions",
     element: <Sessions />,

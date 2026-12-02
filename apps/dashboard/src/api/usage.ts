@@ -238,15 +238,19 @@ export function fetchDailyTokenUsage(
 export function fetchRawEvents(
   query: UsageQuery,
   page: { limit: number; offset: number } = { limit: rawEventsFetchLimit, offset: 0 },
+  options: { locate?: boolean; signal?: AbortSignal } = {},
 ): Promise<EventListResponse> {
   const params = usageParams(query);
   params.set("fields", "list");
-  params.set("locate", "true");
+  if (options.locate !== false) params.set("locate", "true");
   params.set("limit", page.limit.toString());
   if (page.offset > 0) {
     params.set("offset", page.offset.toString());
   }
-  return fetchJson<EventListResponse>(`/api/v1/agent-usage/events?${params}`);
+  return fetchJson<EventListResponse>(
+    `/api/v1/agent-usage/events?${params}`,
+    options.signal ? { signal: options.signal } : undefined,
+  );
 }
 
 /** An event's current place in the derived session structure. */
@@ -445,9 +449,13 @@ export function fetchEventConversation(
   );
 }
 
-export function fetchUsageEvent(eventPk: string): Promise<UsageEvent> {
+export function fetchUsageEvent(
+  eventPk: string,
+  signal?: AbortSignal,
+): Promise<UsageEvent> {
   return fetchJson<UsageEvent>(
     `/api/v1/agent-usage/events/${encodeURIComponent(eventPk)}`,
+    signal ? { signal } : undefined,
   );
 }
 

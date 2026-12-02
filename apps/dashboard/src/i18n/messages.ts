@@ -8,8 +8,31 @@ export type Language = (typeof languageOptions)[number]["value"];
 
 export const defaultLanguage: Language = "zh";
 
+const responseCheckLabels = {
+  "check.title": "Response checks",
+  "check.scope": "Check historical responses",
+  "check.code": "Contains text (case-sensitive)",
+  "check.invalid":
+    "Enter a model, text and a time range with the start before the end.",
+  "check.preview": "Preview responses",
+  "check.preparing": "Finding responses\u2026",
+  "check.size": "{count} responses in scope",
+  "check.checked": "Checked",
+  "check.matched": "Matched",
+  "check.skipped": "Skipped",
+  "check.remaining": "Remaining",
+  "check.pause": "Pause",
+  "check.start": "Start check",
+  "check.resume": "Resume check",
+  "check.new": "New check",
+  "check.discard": "Discard this checkpoint and start another check?",
+  "check.samples": "Sample responses",
+  "check.unavailable": "Complete response text unavailable",
+};
+
 export const messages = {
   zh: {
+    ...responseCheckLabels,
     "brand.name": "Abyss",
     "comparison.tab": "分析",
     "comparison.tokens": "Token 总量对比",
@@ -266,6 +289,7 @@ export const messages = {
     "timeRange.last7Days": "最近 7 天",
   },
   en: {
+    ...responseCheckLabels,
     "brand.name": "Abyss",
     "comparison.tab": "Analytics",
     "comparison.tokens": "Token comparison",
@@ -529,6 +553,7 @@ export const messages = {
     "timeRange.last7Days": "Last 7 days",
   },
   ja: {
+    ...responseCheckLabels,
     "brand.name": "アビス",
     "comparison.tab": "分析",
     "comparison.tokens": "Token 使用量の比較",

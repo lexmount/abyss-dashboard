@@ -1,7 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { ChartNoAxesCombined, LayoutDashboard, TerminalSquare } from "lucide-react";
+import {
+  ListChecks,
+  ChartNoAxesCombined,
+  LayoutDashboard,
+  TerminalSquare,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import {
   Sidebar,
@@ -33,6 +38,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           url: "/comparison",
           icon: ChartNoAxesCombined,
         },
+        { title: t("check.title"), url: "/response-checks", icon: ListChecks },
         {
           title: t("nav.sessions"),
           url: "/sessions",

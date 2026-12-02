@@ -1,0 +1,9 @@
+# Backfill a response text check
+
+The Response checks page lets an operator choose a time window, an exact model and a case-sensitive literal error code. Preview enumerates the signed-in owner's response events through the existing paginated list API. It freezes the observed event IDs, presents examples and reports the exact size of that list. Concurrent or late ingestion can change the live query. Only IDs collected for this preview belong to the run.
+
+The browser reads one original event at a time through the existing same-origin authenticated API. A match requires the literal in an assistant entry of a completely captured response. Unavailable or incomplete text is skipped. Each original event has at most one outcome, regardless of repeated text, pagination overlaps or retries. A failed service request leaves the cursor in place.
+
+IndexedDB keeps one resumable run per owner and browser origin. An immutable ordered manifest and a small transactional checkpoint allow reload, pause and concurrent tabs without double counting. Sample text is displayed on demand and response bodies are never written to the checkpoint. Clearing browser data removes the saved run. There is no server schema migration or background processing while the page is closed.
+
+The parallel application implements the same workflow in [its design](https://github.com/lexmount/abyss-frontend/blob/backfill-response-checks/docs/backfill-response-checks.md). Both clients use the current server contracts and can deploy independently. Unit tests cover rule selection and manifest membership. Browser validation runs against both deployed stacks with five responses, reloads a paused run and checks final totals of five processed, two matches, one skip and zero remaining. Review deployments and execution evidence are linked in the PR.
