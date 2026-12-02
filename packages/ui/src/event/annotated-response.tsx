@@ -79,9 +79,14 @@ export function AnnotatedResponse({
   const [draft, setDraft] = React.useState<ResponseAnnotation | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
-  const capture = () => {
-    if (pre.current) setRange(selectionIn(pre.current));
-  };
+  React.useEffect(() => {
+    const element = pre.current;
+    if (!element) return;
+    const doc = element.ownerDocument;
+    const capture = () => setRange(selectionIn(element));
+    doc.addEventListener("selectionchange", capture);
+    return () => doc.removeEventListener("selectionchange", capture);
+  }, []);
   const marked = React.useMemo(() => markedText(text, notes), [text, notes]);
   const open = (selection: NonNullable<typeof range>, note: string) => {
     setError("");
@@ -105,8 +110,6 @@ export function AnnotatedResponse({
       <pre
         ref={pre}
         tabIndex={0}
-        onPointerUp={capture}
-        onKeyUp={capture}
         className="mt-1.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap"
       >
         {marked}
@@ -117,16 +120,18 @@ export function AnnotatedResponse({
           type="button"
           className="text-ring mt-1 text-xs underline"
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() =>
+          onClick={() => {
+            const current = pre.current && selectionIn(pre.current);
+            if (!current) return;
             open(
-              range,
+              current,
               notes.find(
-                (n) =>
-                  n.start_offset === range.start_offset &&
-                  n.end_offset === range.end_offset,
+                (note) =>
+                  note.start_offset === current.start_offset &&
+                  note.end_offset === current.end_offset,
               )?.note ?? "",
-            )
-          }
+            );
+          }}
         >
           {controls.labels.add}
         </button>
@@ -143,7 +148,6 @@ export function AnnotatedResponse({
                   pre.current
                     ?.querySelector(`[data-offset="${note.start_offset}"]`)
                     ?.scrollIntoView({ block: "nearest" });
-                  open(note, note.note);
                 }}
               >
                 {note.note}
