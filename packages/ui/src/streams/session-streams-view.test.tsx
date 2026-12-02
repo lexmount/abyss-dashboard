@@ -288,6 +288,13 @@ describe("SessionStreamsView, read only", () => {
   });
 
   it("goes to the request's new part once what was left out is loaded", async () => {
+    // jsdom's animation frames and the runner's performance clock can have
+    // different origins. Drive frames on the clock used by the animation.
+    const frame = vi
+      .spyOn(window, "requestAnimationFrame")
+      .mockImplementation((callback) =>
+        window.setTimeout(() => callback(performance.now()), 16),
+      );
     const scrollTo = vi.fn();
     vi.stubGlobal("scrollTo", scrollTo);
     const rect = vi
@@ -328,6 +335,7 @@ describe("SessionStreamsView, read only", () => {
     expect(
       card("r1").querySelector('[data-entry-index="0"]'),
     ).not.toHaveAttribute("data-flash");
+    frame.mockRestore();
     rect.mockRestore();
     vi.unstubAllGlobals();
   });
