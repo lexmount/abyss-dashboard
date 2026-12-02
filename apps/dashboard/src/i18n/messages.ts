@@ -10,6 +10,11 @@ export const defaultLanguage: Language = "zh";
 
 export const messages = {
   zh: {
+    "sessions.event.annotationAdd": "\u6279\u6ce8\u6240\u9009\u6587\u5b57",
+    "sessions.event.annotationNote": "\u6279\u6ce8",
+    "sessions.event.annotationSave": "\u4fdd\u5b58",
+    "sessions.event.annotationCancel": "\u53d6\u6d88",
+    "sessions.event.annotationRetry": "\u91cd\u65b0\u52a0\u8f7d\u6279\u6ce8",
     "brand.name": "Abyss",
     "comparison.tab": "分析",
     "comparison.tokens": "Token 总量对比",
@@ -266,6 +271,11 @@ export const messages = {
     "timeRange.last7Days": "最近 7 天",
   },
   en: {
+    "sessions.event.annotationAdd": "Annotate selection",
+    "sessions.event.annotationNote": "Review note",
+    "sessions.event.annotationSave": "Save",
+    "sessions.event.annotationCancel": "Cancel",
+    "sessions.event.annotationRetry": "Reload notes",
     "brand.name": "Abyss",
     "comparison.tab": "Analytics",
     "comparison.tokens": "Token comparison",
@@ -529,6 +539,13 @@ export const messages = {
     "timeRange.last7Days": "Last 7 days",
   },
   ja: {
+    "sessions.event.annotationAdd":
+      "\u9078\u629e\u7bc4\u56f2\u306b\u6ce8\u91c8\u3092\u8ffd\u52a0",
+    "sessions.event.annotationNote": "\u6ce8\u91c8",
+    "sessions.event.annotationSave": "\u4fdd\u5b58",
+    "sessions.event.annotationCancel": "\u30ad\u30e3\u30f3\u30bb\u30eb",
+    "sessions.event.annotationRetry":
+      "\u6ce8\u91c8\u3092\u518d\u8aad\u307f\u8fbc\u307f",
     "brand.name": "アビス",
     "comparison.tab": "分析",
     "comparison.tokens": "Token 使用量の比較",

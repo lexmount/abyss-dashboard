@@ -1,3 +1,4 @@
+import { fetchAnnotations, saveAnnotation } from "@/api/response-annotations";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   EventPropertySection,
@@ -195,6 +196,14 @@ export default function SessionDetailPage() {
     };
   });
   const queryClient = useQueryClient();
+  const annotationEvent =
+    eventQuery.data?.event_type === "response" ? eventQuery.data.id : null;
+  const annotationKey = ["response-annotations", annotationEvent];
+  const annotations = useQuery({
+    queryKey: annotationKey,
+    queryFn: ({ signal }) => fetchAnnotations(annotationEvent!, signal),
+    enabled: annotationEvent !== null,
+  });
   const loadConversation = React.useCallback(
     (eventPk: string) =>
       queryClient.fetchQuery({
@@ -349,6 +358,37 @@ export default function SessionDetailPage() {
                 inspectedEventId === null ? null : (
                   <SessionEventInspector
                     key={inspectedEventId}
+                    annotationStatus={
+                      annotationEvent && annotations.isError ? (
+                        <button
+                          type="button"
+                          className="text-destructive p-2 text-xs"
+                          onClick={() => void annotations.refetch()}
+                        >
+                          {t("sessions.event.annotationRetry")}
+                        </button>
+                      ) : undefined
+                    }
+                    annotations={
+                      annotationEvent && annotations.data
+                        ? {
+                            notes: annotations.data,
+                            labels: {
+                              add: t("sessions.event.annotationAdd"),
+                              note: t("sessions.event.annotationNote"),
+                              save: t("sessions.event.annotationSave"),
+                              cancel: t("sessions.event.annotationCancel"),
+                            },
+                            save: async (note) => {
+                              await saveAnnotation(annotationEvent, note);
+                              await queryClient.invalidateQueries({
+                                queryKey: annotationKey,
+                                exact: true,
+                              });
+                            },
+                          }
+                        : undefined
+                    }
                     detail={detail}
                     focusEntry={
                       focusedEntry?.eventPk === inspectedEventId ? focusedEntry : null

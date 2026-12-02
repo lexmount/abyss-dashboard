@@ -22,6 +22,10 @@ export * from "./components/table";
 export * from "./components/toggle";
 export * from "./components/toggle-group";
 export * from "./components/tooltip";
+export type {
+  ResponseAnnotation,
+  ResponseAnnotationControls,
+} from "./event/annotated-response";
 export * from "./event/session-event-inspector";
 export {
   conversationOf,
