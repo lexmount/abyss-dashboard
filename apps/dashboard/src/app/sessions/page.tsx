@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import * as React from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   filterValueList,
   listSessions,
@@ -22,7 +22,7 @@ import { SessionSearchResults } from "@/app/sessions/session-search-results";
 import { BaseLayout } from "@/components/layouts/base-layout";
 import { QueryErrorCard } from "@/components/query-error";
 import { RefreshControl } from "@/components/refresh-control";
-import { Card, CardContent } from "@lexmount.com/abyss-ui";
+import { Button, Card, CardContent } from "@lexmount.com/abyss-ui";
 import { useI18n } from "@/hooks/use-i18n";
 import {
   createTimeRange,
@@ -110,7 +110,15 @@ export default function SessionsPage() {
   };
 
   return (
-    <BaseLayout title={t("sessions.title")} description={t("sessions.description")}>
+    <BaseLayout
+      title={t("sessions.title")}
+      description={t("sessions.description")}
+      headerAction={
+        <Button variant="outline" asChild>
+          <Link to="/sessions/topics">{t("topics.title")}</Link>
+        </Button>
+      }
+    >
       <div className="@container/main space-y-6 px-4 lg:px-6">
         <SessionSearchForm
           draft={draft}

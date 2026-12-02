@@ -317,9 +317,13 @@ export function fetchSessionStreams(
 /** The session's turns, the timeline's rows; the types live with the view. */
 export type { SessionTurnsResponse } from "@lexmount.com/abyss-ui";
 
-export function fetchSessionTurns(sessionPk: string): Promise<SessionTurnsResponse> {
+export function fetchSessionTurns(
+  sessionPk: string,
+  signal?: AbortSignal,
+): Promise<SessionTurnsResponse> {
   return fetchJson<SessionTurnsResponse>(
     `/api/v1/agent-usage/sessions/${encodeURIComponent(sessionPk)}/turns`,
+    { signal },
   );
 }
 
@@ -439,9 +443,11 @@ export function fetchSessionSegment(
 export function fetchEventConversation(
   eventPk: string,
   window: PreviewWindow = {},
+  signal?: AbortSignal,
 ): Promise<ConversationPreview> {
   return fetchJson<ConversationPreview>(
     `/api/v1/agent-usage/events/${encodeURIComponent(eventPk)}/conversation?${windowParams(window)}`,
+    { signal },
   );
 }
 

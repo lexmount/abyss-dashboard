@@ -8,6 +8,8 @@ import NotFound from "@/app/not-found/page";
 import Sessions from "@/app/sessions/page";
 import SessionDetail from "@/app/sessions/detail-page";
 
+import Topics from "@/app/topics/page";
+
 export interface RouteConfig {
   path: string;
   element: React.ReactNode;
@@ -31,6 +33,7 @@ export const routes: RouteConfig[] = [
     path: "/sessions",
     element: <Sessions />,
   },
+  { path: "/sessions/topics", element: <Topics /> },
   {
     path: "/sessions/:sessionPk",
     element: <SessionDetail />,

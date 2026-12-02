@@ -8,8 +8,26 @@ export type Language = (typeof languageOptions)[number]["value"];
 
 export const defaultLanguage: Language = "zh";
 
+const topicMessages = {
+  "topics.title": "Session topics",
+  "topics.choose": "Choose sessions",
+  "topics.invalid": "Start must be earlier than end.",
+  "topics.rules": "Classification rules",
+  "topics.method":
+    "Each session counts once. The trial reads the original user text of the first labeled turn starting in the selected period. Edit the comma-separated phrases below. Matching ignores case. Missing text, no matches, and matches in multiple topics are unclassified.",
+  "topics.testing": "Testing",
+  "topics.documentation": "Documentation",
+  "topics.troubleshooting": "Troubleshooting",
+  "topics.unclassified": "Unclassified",
+  "topics.run": "Classify {count} sessions",
+  "topics.running": "Classifying…",
+  "topics.results": "Topic counts",
+  "topics.noBody": "No captured user text in this period.",
+} as const;
+
 export const messages = {
   zh: {
+    ...topicMessages,
     "brand.name": "Abyss",
     "comparison.tab": "分析",
     "comparison.tokens": "Token 总量对比",
@@ -266,6 +284,7 @@ export const messages = {
     "timeRange.last7Days": "最近 7 天",
   },
   en: {
+    ...topicMessages,
     "brand.name": "Abyss",
     "comparison.tab": "Analytics",
     "comparison.tokens": "Token comparison",
@@ -529,6 +548,7 @@ export const messages = {
     "timeRange.last7Days": "Last 7 days",
   },
   ja: {
+    ...topicMessages,
     "brand.name": "アビス",
     "comparison.tab": "分析",
     "comparison.tokens": "Token 使用量の比較",
