@@ -6,6 +6,8 @@ Abyss records disjoint ordinary input, cache reads and cache writes. OpenAI-styl
 
 The service and standalone backend deploy before their web clients. Tests vary output from 10 to 100 while holding ordinary input at 60 and cache reads at 40. Both windows must show 40/100. Verification also covers cache writes, missing input, known misses, and scope. See the task PR for the review environment and validation evidence.
 
+The presentation component and weighted aggregation live in the shared UI package. Each application supplies its own translated labels, networking and query lifecycle. The product pins the tested package archive using its existing vendor mechanism.
+
 ## Companion designs
 
 - [abyss-backend](https://github.com/lexmount/abyss-backend/blob/task/cache-read-efficiency/docs/cache-read-efficiency.md)

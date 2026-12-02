@@ -42,3 +42,6 @@ export * from "./layout/sidebar-config";
 export * from "./usage/comparison-model";
 export * from "./usage/comparison-chart";
 export * from "./usage/activity-heatmap";
+
+export * from "./usage/cache-read-panel";
+export type { CacheReadRow } from "./usage/cache-read-model";
