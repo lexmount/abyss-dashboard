@@ -10,6 +10,20 @@ export const defaultLanguage: Language = "zh";
 
 export const messages = {
   zh: {
+    "blind.title": "\u76f2\u8bc4",
+    "blind.first":
+      "\u7b2c\u4e00\u4efd\u7b54\u590d\u7684\u94fe\u63a5\u6216\u4e8b\u4ef6 ID",
+    "blind.second":
+      "\u7b2c\u4e8c\u4efd\u7b54\u590d\u7684\u94fe\u63a5\u6216\u4e8b\u4ef6 ID",
+    "blind.start": "\u6bd4\u8f83\u7b54\u590d",
+    "blind.invalid":
+      "\u8bf7\u8f93\u5165\u4e24\u4efd\u4e0d\u540c\u7b54\u590d\u7684\u94fe\u63a5\u6216\u4e8b\u4ef6 ID\u3002",
+    "blind.question": "\u95ee\u9898",
+    "blind.prefer": "\u9009\u62e9",
+    "blind.tie": "\u5e73\u5c40",
+    "blind.selected": "\u4f60\u7684\u9009\u62e9",
+    "blind.again": "\u5f00\u59cb\u65b0\u6bd4\u8f83",
+    "blind.open": "\u67e5\u770b\u6765\u6e90\u4e8b\u4ef6",
     "brand.name": "Abyss",
     "comparison.tab": "分析",
     "comparison.tokens": "Token 总量对比",
@@ -266,6 +280,17 @@ export const messages = {
     "timeRange.last7Days": "最近 7 天",
   },
   en: {
+    "blind.title": "Blind review",
+    "blind.first": "First response link or event ID",
+    "blind.second": "Second response link or event ID",
+    "blind.start": "Compare responses",
+    "blind.invalid": "Enter the links or event IDs of two different responses.",
+    "blind.question": "Question",
+    "blind.prefer": "Prefer",
+    "blind.tie": "Tie",
+    "blind.selected": "Your choice",
+    "blind.again": "New comparison",
+    "blind.open": "Open source event",
     "brand.name": "Abyss",
     "comparison.tab": "Analytics",
     "comparison.tokens": "Token comparison",
@@ -529,6 +554,20 @@ export const messages = {
     "timeRange.last7Days": "Last 7 days",
   },
   ja: {
+    "blind.title": "\u30d6\u30e9\u30a4\u30f3\u30c9\u8a55\u4fa1",
+    "blind.first":
+      "1 \u4ef6\u76ee\u306e\u5fdc\u7b54\u30ea\u30f3\u30af\u307e\u305f\u306f\u30a4\u30d9\u30f3\u30c8 ID",
+    "blind.second":
+      "2 \u4ef6\u76ee\u306e\u5fdc\u7b54\u30ea\u30f3\u30af\u307e\u305f\u306f\u30a4\u30d9\u30f3\u30c8 ID",
+    "blind.start": "\u5fdc\u7b54\u3092\u6bd4\u8f03",
+    "blind.invalid":
+      "\u7570\u306a\u308b\u5fdc\u7b54\u306e\u30ea\u30f3\u30af\u307e\u305f\u306f\u30a4\u30d9\u30f3\u30c8 ID \u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
+    "blind.question": "\u8cea\u554f",
+    "blind.prefer": "\u3053\u3061\u3089\u3092\u9078\u3076",
+    "blind.tie": "\u5f15\u304d\u5206\u3051",
+    "blind.selected": "\u9078\u629e\u7d50\u679c",
+    "blind.again": "\u65b0\u3057\u3044\u6bd4\u8f03",
+    "blind.open": "\u5143\u306e\u30a4\u30d9\u30f3\u30c8\u3092\u958b\u304f",
     "brand.name": "アビス",
     "comparison.tab": "分析",
     "comparison.tokens": "Token 使用量の比較",

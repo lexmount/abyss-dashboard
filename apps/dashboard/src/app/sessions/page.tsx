@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import * as React from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   filterValueList,
   listSessions,
@@ -110,7 +110,15 @@ export default function SessionsPage() {
   };
 
   return (
-    <BaseLayout title={t("sessions.title")} description={t("sessions.description")}>
+    <BaseLayout
+      title={t("sessions.title")}
+      description={t("sessions.description")}
+      headerAction={
+        <Link className="text-sm font-medium underline" to="/blind-review">
+          {t("blind.title")}
+        </Link>
+      }
+    >
       <div className="@container/main space-y-6 px-4 lg:px-6">
         <SessionSearchForm
           draft={draft}
