@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { readFilePage, type FileCursor } from "@/api/file-access";
 
 const firstPage = {
@@ -11,7 +11,7 @@ const firstPage = {
 
 export function useFileAccessPages(owner: string, filters: string, size: number) {
   const [nav, setNav] = useState(firstPage);
-  const [revision, setRevision] = useState(0);
+  const client = useQueryClient();
   const start = nav.starts[nav.index];
   const query = useQuery({
     queryKey: [
@@ -21,7 +21,6 @@ export function useFileAccessPages(owner: string, filters: string, size: number)
       size,
       start,
       nav.lastFrom !== undefined,
-      revision,
     ],
     queryFn: async ({ signal }) => {
       const following: FileCursor[] = [];
@@ -68,9 +67,14 @@ export function useFileAccessPages(owner: string, filters: string, size: number)
     });
   }
   const reset = () => setNav(firstPage);
-  const refresh = () => {
+  const refresh = (nextFilters: string) => {
+    const prefix = ["owner-file-accesses", owner];
+    client.removeQueries({ queryKey: prefix, type: "inactive" });
+    void client.invalidateQueries({ queryKey: prefix, refetchType: "none" });
     reset();
-    setRevision((value) => value + 1);
+    // A different first-page key loads on navigation. Refetch explicitly
+    // when the first page is already being displayed under the same key.
+    if (!start && filters === nextFilters) void query.refetch();
   };
   const cancelSeek =
     nav.lastFrom === undefined ? undefined : () => goToPage(nav.lastFrom ?? 0);

@@ -17,6 +17,7 @@ import {
 import { RefreshControl } from "@/components/refresh-control";
 import { useI18n } from "@/hooks/use-i18n";
 import { agentDisplayName } from "@/lib/agents";
+import { emptyFileFilters, fileFilterQuery } from "./file-access-filter-model";
 import { FileAccessFilters } from "./file-access-filters";
 import { EventSourceCells } from "./event-source-cells";
 import { TablePagination } from "./table-pagination";
@@ -26,7 +27,9 @@ const filePageSizes = [10, 25, 50] as const;
 
 export function FileAccessTable() {
   const { t, formatNumber, formatDateTime } = useI18n();
-  const [filters, setFilters] = useState("");
+  const [applied, setApplied] = useState(emptyFileFilters);
+  const [now, setNow] = useState(() => new Date());
+  const filters = fileFilterQuery(applied, now);
   const [size, setSize] = useState(25);
   const { query, page, index, total, goToPage, goToLast, reset, refresh, cancelSeek } =
     useFileAccessPages("standalone", filters, size);
@@ -39,7 +42,11 @@ export function FileAccessTable() {
           <RefreshControl
             refreshing={query.isFetching}
             updatedAt={query.dataUpdatedAt}
-            onRefresh={refresh}
+            onRefresh={() => {
+              const updatedAt = new Date();
+              setNow(updatedAt);
+              refresh(fileFilterQuery(applied, updatedAt));
+            }}
           />
         </CardAction>
       </CardHeader>
@@ -47,7 +54,8 @@ export function FileAccessTable() {
         <FileAccessFilters
           applied={filters}
           onApply={(value) => {
-            setFilters(value);
+            setApplied(value);
+            setNow(new Date());
             reset();
           }}
         />

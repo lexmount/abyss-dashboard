@@ -13,17 +13,9 @@ import {
 } from "@lexmount.com/abyss-ui";
 import { TimeRangeField } from "@/components/time-range-field";
 import { agentFilterOptions } from "@/lib/agents";
-import { createTimeRange, resolveTimeRange } from "@/lib/time-range";
+import { emptyFileFilters, type FileFilterDraft } from "./file-access-filter-model";
+import { resolveTimeRange } from "@/lib/time-range";
 import { useI18n } from "@/hooks/use-i18n";
-
-const defaults = () => ({
-  q: "",
-  agent: "",
-  platform: "",
-  customPlatform: false,
-  operation: "",
-  time: createTimeRange("any"),
-});
 
 function Choice({
   label,
@@ -66,11 +58,11 @@ export function FileAccessFilters({
   onApply,
 }: {
   applied: string;
-  onApply: (query: string) => void;
+  onApply: (draft: FileFilterDraft) => void;
 }) {
   const { t } = useI18n();
   const id = useId();
-  const [draft, setDraft] = useState(defaults);
+  const [draft, setDraft] = useState(emptyFileFilters);
   const [expanded, setExpanded] = useState(false);
   const bounds = resolveTimeRange(draft.time);
   const invalid = Boolean(bounds.from && bounds.to && bounds.from >= bounds.to);
@@ -78,19 +70,6 @@ export function FileAccessFilters({
   const active =
     ["agent", "platform", "operation"].filter((k) => params.has(k)).length +
     Number(params.has("from") || params.has("to"));
-  function apply() {
-    const query = new URLSearchParams();
-    for (const [key, value] of Object.entries({
-      q: draft.q,
-      agent: draft.agent,
-      platform: draft.platform,
-      operation: draft.operation,
-      ...resolveTimeRange(draft.time),
-    })) {
-      if (value?.trim()) query.set(key, value.trim());
-    }
-    onApply(query.toString());
-  }
   const canReset =
     applied !== "" ||
     Boolean(
@@ -108,7 +87,7 @@ export function FileAccessFilters({
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!invalid) apply();
+        if (!invalid) onApply(draft);
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -147,8 +126,9 @@ export function FileAccessFilters({
             size="sm"
             variant="ghost"
             onClick={() => {
-              setDraft(defaults());
-              onApply("");
+              const empty = emptyFileFilters();
+              setDraft(empty);
+              onApply(empty);
             }}
           >
             <RotateCcw aria-hidden="true" />

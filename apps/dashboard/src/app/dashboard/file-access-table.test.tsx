@@ -1,6 +1,7 @@
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { fetchJson } from "@/api/http";
 import { I18nProvider } from "@/contexts/i18n-context";
@@ -9,6 +10,7 @@ import { FileAccessTable } from "./file-access-table";
 vi.mock("@/api/http", () => ({ fetchJson: vi.fn() }));
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   window.localStorage.removeItem("abyss-ui-language");
   vi.clearAllMocks();
 });
@@ -36,15 +38,7 @@ it("continues through an empty scan page and links the requested operation to it
     });
   window.localStorage.setItem("abyss-ui-language", "en");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <I18nProvider>
-          <FileAccessTable />
-        </I18nProvider>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
+  renderTable(client);
   const path = await screen.findByText("tools/check one.py");
   expect(path.textContent).toBe("tools/check  one.py");
   expect(path).toHaveClass("whitespace-pre-wrap");
@@ -71,5 +65,75 @@ it("continues through an empty scan page and links the requested operation to it
     "aria-expanded",
     "false",
   );
+  client.clear();
+});
+
+function renderTable(client: QueryClient) {
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <I18nProvider>
+          <FileAccessTable />
+        </I18nProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+it("refreshes the applied rolling window while preserving the unsubmitted search", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-03T10:00:00Z"));
+  Element.prototype.scrollIntoView = vi.fn();
+  window.localStorage.setItem("abyss-ui-language", "en");
+  const api = vi.mocked(fetchJson).mockResolvedValue({ events: [], next: null });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  renderTable(client);
+  await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "Time range" }), {
+    key: "Enter",
+  });
+  await userEvent.click(screen.getByRole("option", { name: "Last 24 hours" }));
+  await userEvent.click(screen.getByRole("button", { name: "Search" }));
+  const lastQuery = () =>
+    new URL(String(api.mock.calls.at(-1)?.[0]), "http://localhost").searchParams;
+  await waitFor(() => expect(lastQuery().get("to")).toBe("2026-12-03T10:00:00.000Z"));
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "draft" } });
+  vi.setSystemTime(new Date("2026-12-03T10:10:00Z"));
+  await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+  await waitFor(() => expect(lastQuery().get("to")).toBe("2026-12-03T10:10:00.000Z"));
+  expect(lastQuery().get("from")).toBe("2026-12-02T10:10:00.000Z");
+  expect(lastQuery().has("q")).toBe(false);
+  client.clear();
+});
+
+it("shows refreshed results after remounting and requests new data on every refresh", async () => {
+  window.localStorage.setItem("abyss-ui-language", "en");
+  let reads = 0;
+  const api = vi.mocked(fetchJson).mockImplementation(async () => ({
+    events: [
+      {
+        event_pk: "source",
+        session_pk: "s",
+        session_id: "session",
+        turn: 1,
+        observed_at: "2026-12-03T10:00:00Z",
+        agent: "codex",
+        platform: "linux",
+        requests: [{ path: "row-" + ++reads, tool: "exec_command", operation: "read" }],
+      },
+    ],
+    next: null,
+  }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const firstVisit = renderTable(client);
+  expect(await screen.findByText("row-1")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+  expect(await screen.findByText("row-2")).toBeInTheDocument();
+  firstVisit.unmount();
+  renderTable(client);
+  expect(await screen.findByText("row-2")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+  expect(await screen.findByText("row-3")).toBeInTheDocument();
+  expect(api).toHaveBeenCalledTimes(3);
   client.clear();
 });
