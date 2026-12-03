@@ -276,6 +276,7 @@ export function UsageDashboard() {
   return (
     <BaseLayout
       title={t("dashboard.title")}
+      description={t("dashboard.description")}
       headerAction={
         <LiveControl
           enabled={autoRefresh}
