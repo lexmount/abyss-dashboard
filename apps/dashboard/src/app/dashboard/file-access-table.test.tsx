@@ -7,7 +7,10 @@ import { fetchJson } from "@/api/http";
 import { I18nProvider } from "@/contexts/i18n-context";
 import { FileAccessTable } from "./file-access-table";
 
-vi.mock("@/api/http", () => ({ fetchJson: vi.fn() }));
+vi.mock("@/api/http", async (original) => ({
+  ...(await original<typeof import("@/api/http")>()),
+  fetchJson: vi.fn(),
+}));
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -143,5 +146,98 @@ it("shows refreshed results after remounting and requests new data on every refr
   await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
   expect(await screen.findByText("row-3")).toBeInTheDocument();
   expect(api).toHaveBeenCalledTimes(3);
+  client.clear();
+});
+
+const cursor = { before: "2026-12-01T01:02:03Z", before_id: "event-1", offset: 10 };
+function batch(name: string, count: number, next: typeof cursor | null) {
+  return {
+    events: [
+      {
+        event_pk: name,
+        session_pk: name,
+        session_id: name,
+        turn: 1,
+        observed_at: cursor.before,
+        agent: "codex",
+        platform: "linux",
+        requests: Array.from({ length: count }, (_, i) => ({
+          path: name + "/" + i,
+          tool: "read",
+          operation: "read",
+        })),
+      },
+    ],
+    next,
+  };
+}
+
+it("keeps the current rows, footer and keyboard focus until the requested page is ready", async () => {
+  window.localStorage.setItem("abyss-ui-language", "en");
+  let finish!: (value: ReturnType<typeof batch>) => void;
+  const pending = new Promise<ReturnType<typeof batch>>((resolve) => {
+    finish = resolve;
+  });
+  const api = vi
+    .mocked(fetchJson)
+    .mockResolvedValueOnce(batch("first", 10, cursor))
+    .mockReturnValueOnce(pending);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  renderTable(client);
+  const range = await screen.findByText("Requests 1–10");
+  const next = screen.getByRole("button", { name: "Go to next page" });
+  await userEvent.click(next);
+  expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
+  expect(range).toBeInTheDocument();
+  expect(screen.getByText("first/9")).toBeInTheDocument();
+  expect(screen.getByText("Page 1")).toBeInTheDocument();
+  expect(next).toHaveFocus();
+  expect(next).toHaveAttribute("aria-disabled", "true");
+  fireEvent.click(next);
+  expect(api).toHaveBeenCalledTimes(2);
+  finish(batch("second", 2, null));
+  expect(await screen.findByText("second/1")).toBeInTheDocument();
+  expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
+  expect(screen.queryByText("first/9")).not.toBeInTheDocument();
+  client.clear();
+});
+
+it("releases the previous page when a new search interrupts navigation", async () => {
+  window.localStorage.setItem("abyss-ui-language", "en");
+  const api = vi
+    .mocked(fetchJson)
+    .mockResolvedValueOnce(batch("old", 10, cursor))
+    .mockReturnValue(new Promise(() => {}));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  renderTable(client);
+  await screen.findByText("old/0");
+  await userEvent.click(screen.getByRole("button", { name: "Go to next page" }));
+  expect(screen.getByText("old/0")).toBeInTheDocument();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "different" } });
+  await userEvent.click(screen.getByRole("button", { name: "Search" }));
+  await waitFor(() => expect(api.mock.calls.at(-1)?.[0]).toContain("q=different"));
+  expect(screen.queryByText("old/0")).not.toBeInTheDocument();
+  expect(api.mock.calls[1][1]?.signal?.aborted).toBe(true);
+  client.clear();
+});
+
+it("keeps the source page available when a page fails and retries the same cursor", async () => {
+  window.localStorage.setItem("abyss-ui-language", "en");
+  const api = vi
+    .mocked(fetchJson)
+    .mockResolvedValueOnce(batch("first", 10, cursor))
+    .mockRejectedValueOnce(new Error("unavailable"))
+    .mockResolvedValueOnce(batch("retry", 1, null));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  renderTable(client);
+  await screen.findByText("first/0");
+  await userEvent.click(screen.getByRole("button", { name: "Go to next page" }));
+  const error = await screen.findByRole("alert");
+  expect(error).toBeInTheDocument();
+  expect(screen.getByText("first/0")).toBeInTheDocument();
+  expect(screen.getByText("Requests 1–10")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await screen.findByText("retry/0");
+  expect(api.mock.calls[1][0]).toEqual(api.mock.calls[2][0]);
   client.clear();
 });

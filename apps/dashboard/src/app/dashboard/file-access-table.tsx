@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@lexmount.com/abyss-ui";
+import { apiErrorKind } from "@/api/http";
 import { RefreshControl } from "@/components/refresh-control";
 import { useI18n } from "@/hooks/use-i18n";
 import { agentDisplayName } from "@/lib/agents";
@@ -31,17 +32,42 @@ export function FileAccessTable() {
   const [now, setNow] = useState(() => new Date());
   const filters = fileFilterQuery(applied, now);
   const [size, setSize] = useState(10);
-  const { query, page, index, total, goToPage, goToLast, reset, refresh, cancelSeek } =
-    useFileAccessPages("standalone", filters, size);
+  const {
+    query,
+    displayed,
+    navigating,
+    goToPage,
+    goToLast,
+    reset,
+    refresh,
+    cancelSeek,
+  } = useFileAccessPages("standalone", filters, size);
+  const { page, index = 0, total, updatedAt = 0 } = displayed ?? {};
   const first = index * size + 1;
+  const showPage =
+    page && !(query.isError && apiErrorKind(query.error) === "unauthorized");
+  const errorNotice = query.isError && (
+    <span role="alert">
+      {t("comparison.error")}{" "}
+      <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+        {t("comparison.retry")}
+      </Button>
+    </span>
+  );
   return (
     <Card className="min-w-0">
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <CardTitle>{t("files.title")}</CardTitle>
-        <CardAction>
+        <CardAction className="flex flex-wrap items-center gap-2">
+          {cancelSeek && (query.isPending || query.isError) && (
+            <Button variant="outline" size="sm" onClick={cancelSeek}>
+              {t("files.cancelJump")}
+            </Button>
+          )}
+          {showPage && errorNotice}
           <RefreshControl
             refreshing={query.isFetching}
-            updatedAt={query.dataUpdatedAt}
+            updatedAt={updatedAt}
             onRefresh={() => {
               const updatedAt = new Date();
               setNow(updatedAt);
@@ -84,19 +110,10 @@ export function FileAccessTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {query.isError ? (
+            {query.isError && !showPage ? (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center">
-                  <span role="alert">
-                    {t("comparison.error")}{" "}
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void query.refetch()}
-                    >
-                      {t("comparison.retry")}
-                    </Button>
-                  </span>
+                  {errorNotice}
                 </TableCell>
               </TableRow>
             ) : !page?.events.length ? (
@@ -156,15 +173,9 @@ export function FileAccessTable() {
           </TableBody>
         </Table>
       </CardContent>
-      {cancelSeek && (query.isPending || query.isError) && (
-        <CardContent>
-          <Button variant="outline" size="sm" onClick={cancelSeek}>
-            {t("files.cancelJump")}
-          </Button>
-        </CardContent>
-      )}
-      {page && !query.isError && (
+      {page && showPage && (
         <TablePagination
+          navigationBusy={navigating}
           sizes={filePageSizes}
           onLastPage={goToLast}
           summary={

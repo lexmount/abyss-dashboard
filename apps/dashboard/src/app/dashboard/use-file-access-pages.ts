@@ -2,7 +2,18 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { readFilePage, type FileCursor } from "@/api/file-access";
 
+interface DisplayedPage {
+  owner: string;
+  filters: string;
+  size: number;
+  page: Awaited<ReturnType<typeof readFilePage>>;
+  index: number;
+  total: number | undefined;
+  updatedAt: number;
+}
+
 const firstPage = {
+  source: undefined as DisplayedPage | undefined,
   starts: [null] as (FileCursor | null)[],
   index: 0,
   lastFrom: undefined as number | undefined,
@@ -55,11 +66,31 @@ export function useFileAccessPages(owner: string, filters: string, size: number)
       : nav.starts;
   const total =
     page && !next ? index * size + page.count : sameNext ? nav.total : undefined;
+  // Keep the rows and footer from the same completed page while a cursor loads.
+  // Resetting filters, the page size or the owner must never carry those rows over.
+  const source = nav.source;
+  const resolved = page && {
+    owner,
+    filters,
+    size,
+    page,
+    index,
+    total,
+    updatedAt: query.dataUpdatedAt,
+  };
+  const displayed =
+    resolved ??
+    (source?.owner === owner && source.filters === filters && source.size === size
+      ? source
+      : undefined);
   function goToPage(target: number) {
-    setNav({ starts, index: target, total, lastFrom: undefined });
+    if (!resolved) return;
+    setNav({ source: resolved, starts, index: target, total, lastFrom: undefined });
   }
   function goToLast() {
+    if (!resolved) return;
     setNav({
+      source: resolved,
       starts,
       index: starts.length - 1,
       total,
@@ -77,6 +108,17 @@ export function useFileAccessPages(owner: string, filters: string, size: number)
     if (!start && filters === nextFilters) void query.refetch();
   };
   const cancelSeek =
-    nav.lastFrom === undefined ? undefined : () => goToPage(nav.lastFrom ?? 0);
-  return { query, page, index, total, goToPage, goToLast, reset, refresh, cancelSeek };
+    nav.lastFrom === undefined
+      ? undefined
+      : () => setNav({ ...nav, index: nav.lastFrom ?? 0, lastFrom: undefined });
+  return {
+    query,
+    displayed,
+    navigating: !!displayed && !resolved,
+    goToPage,
+    goToLast,
+    reset,
+    refresh,
+    cancelSeek,
+  };
 }

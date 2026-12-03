@@ -17,6 +17,7 @@ export function TablePagination({
   summary,
   sizes = pageSizeOptions,
   onLastPage,
+  navigationBusy = false,
 }: {
   pagination: {
     pageIndex: number;
@@ -27,6 +28,7 @@ export function TablePagination({
     setPageIndex: (index: number) => void;
     setPageSize: (size: number) => void;
   };
+  navigationBusy?: boolean;
   sizes?: readonly number[];
   onLastPage?: () => void;
   summary?: string;
@@ -80,6 +82,7 @@ export function TablePagination({
           <div className="flex items-center gap-2">
             <PaginationButton
               label={t("pagination.first")}
+              busy={navigationBusy}
               disabled={!canGoBack}
               className="hidden min-[360px]:inline-flex"
               onClick={() => pagination.setPageIndex(0)}
@@ -88,6 +91,7 @@ export function TablePagination({
             </PaginationButton>
             <PaginationButton
               label={t("pagination.previous")}
+              busy={navigationBusy}
               disabled={!canGoBack}
               onClick={() => pagination.setPageIndex(pagination.pageIndex - 1)}
             >
@@ -95,6 +99,7 @@ export function TablePagination({
             </PaginationButton>
             <PaginationButton
               label={t("pagination.next")}
+              busy={navigationBusy}
               disabled={!canGoForward}
               onClick={() => pagination.setPageIndex(pagination.pageIndex + 1)}
             >
@@ -102,6 +107,7 @@ export function TablePagination({
             </PaginationButton>
             <PaginationButton
               label={t("pagination.last")}
+              busy={navigationBusy}
               disabled={!canGoForward}
               className="hidden min-[360px]:inline-flex"
               onClick={
@@ -121,18 +127,21 @@ export function TablePagination({
 
 function PaginationButton({
   label,
+  busy,
   children,
   className,
   ...props
-}: React.ComponentProps<typeof Button> & { label: string }) {
+}: React.ComponentProps<typeof Button> & { label: string; busy: boolean }) {
   return (
     <Button
       type="button"
       variant="outline"
       size="icon"
-      className={`size-8 ${className ?? ""}`}
+      className={`size-8 aria-disabled:opacity-50 ${className ?? ""}`}
       aria-label={label}
       {...props}
+      aria-disabled={busy || undefined}
+      onClick={busy ? undefined : props.onClick}
     >
       {children}
     </Button>
