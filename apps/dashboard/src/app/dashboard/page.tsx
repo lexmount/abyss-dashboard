@@ -11,14 +11,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import {
-  Activity,
-  Bot,
-  Database,
-  MessageSquare,
-  RotateCcw,
-  Search,
-} from "lucide-react";
+import { RotateCcw, Search } from "lucide-react";
 import {
   type ActiveDotProps,
   Area,
@@ -747,7 +740,6 @@ function MetricCards({
   const cards: {
     label: string;
     value: number;
-    icon: typeof Database;
     detail?: React.ReactNode;
     trend?: "sessions" | "requests" | "agents";
     wide?: boolean;
@@ -755,7 +747,6 @@ function MetricCards({
     {
       label: t("dashboard.metric.totalTokens"),
       value: totals.totalTokens,
-      icon: Database,
       detail: <TokenBreakdown totals={totals} />,
       // Room for the breakdown's labels.
       wide: true,
@@ -763,19 +754,16 @@ function MetricCards({
     {
       label: t("dashboard.metric.sessions"),
       value: totals.sessions,
-      icon: Activity,
       trend: "sessions",
     },
     {
       label: t("dashboard.metric.requests"),
       value: totals.requests,
-      icon: MessageSquare,
       trend: "requests",
     },
     {
       label: t("dashboard.metric.agents"),
       value: agentCount,
-      icon: Bot,
       trend: "agents",
     },
   ];
@@ -796,10 +784,21 @@ function MetricCards({
               <Badge
                 variant="outline"
                 data-live={live}
-                className={cn(!live && "text-muted-foreground")}
+                // Text and dot switch at once, as the switch's background does.
+                className={cn("transition-none", !live && "text-muted-foreground")}
               >
-                <card.icon className="size-3.5" />
-                {live ? t("common.live") : t("common.livePaused")}
+                <span className="relative flex size-1.5">
+                  {live ? (
+                    <span className="bg-chart-1 absolute inset-0 animate-ping rounded-full opacity-75 motion-reduce:animate-none" />
+                  ) : null}
+                  <span
+                    className={cn(
+                      "relative size-1.5 rounded-full",
+                      live ? "bg-chart-1" : "bg-muted-foreground/40",
+                    )}
+                  />
+                </span>
+                {t("common.live")}
               </Badge>
             </CardAction>
           </CardHeader>

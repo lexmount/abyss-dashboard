@@ -347,10 +347,12 @@ describe("UsageDashboard", () => {
       await screen.findByText("Page 1 of 3");
       await waitFor(() => expect(fetchDailyTokenUsageMock).toHaveBeenCalledTimes(1));
       // Off until the reader turns it on, which loads at once.
-      expect(screen.getAllByText("Paused")).toHaveLength(4);
+      const badges = screen.getAllByText("Live");
+      expect(badges).toHaveLength(4);
+      expect(badges[0]).toHaveAttribute("data-live", "false");
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       await user.click(screen.getByRole("button", { name: "Turn on auto refresh" }));
-      expect(screen.getAllByText("Live")).toHaveLength(4);
+      expect(screen.getAllByText("Live")[0]).toHaveAttribute("data-live", "true");
       await waitFor(() => expect(fetchDailyTokenUsageMock).toHaveBeenCalledTimes(2));
       await user.click(screen.getByRole("button", { name: "Go to next page" }));
       await screen.findByText("Page 2 of 3");
@@ -372,7 +374,9 @@ describe("UsageDashboard", () => {
         .spyOn(document, "visibilityState", "get")
         .mockReturnValue("hidden");
       document.dispatchEvent(new Event("visibilitychange"));
-      expect(await screen.findAllByText("Paused")).toHaveLength(4);
+      await waitFor(() =>
+        expect(screen.getAllByText("Live")[0]).toHaveAttribute("data-live", "false"),
+      );
       await vi.advanceTimersByTimeAsync(90_000);
       expect(cardSummaryCalls()).toBe(summaryCalls + 1);
       visibility.mockRestore();
