@@ -23,14 +23,14 @@ import { EventSourceCells } from "./event-source-cells";
 import { TablePagination } from "./table-pagination";
 import { useFileAccessPages } from "./use-file-access-pages";
 
-const filePageSizes = [10, 25, 50] as const;
+const filePageSizes = [5, 10] as const;
 
 export function FileAccessTable() {
   const { t, formatNumber, formatDateTime } = useI18n();
   const [applied, setApplied] = useState(emptyFileFilters);
   const [now, setNow] = useState(() => new Date());
   const filters = fileFilterQuery(applied, now);
-  const [size, setSize] = useState(25);
+  const [size, setSize] = useState(10);
   const { query, page, index, total, goToPage, goToLast, reset, refresh, cancelSeek } =
     useFileAccessPages("standalone", filters, size);
   const first = index * size + 1;

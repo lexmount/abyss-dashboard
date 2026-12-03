@@ -53,8 +53,16 @@ it("continues through an empty scan page and links the requested operation to it
     new URLSearchParams(next).toString(),
   );
   expect(screen.getByRole("combobox", { name: "Rows per page" })).toHaveTextContent(
-    "25",
+    "10",
   );
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "Rows per page" }), {
+    key: "Enter",
+  });
+  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+    "5",
+    "10",
+  ]);
+  fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
   expect(screen.getByRole("button", { name: "Go to next page" })).toBeDisabled();
   expect(screen.getByTitle("audit-test")).toHaveAttribute(
     "href",
