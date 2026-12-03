@@ -1,7 +1,7 @@
 import * as React from "react";
 import { RefreshCw } from "lucide-react";
 import {
-  Button,
+  Toggle,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * Turns the page's auto refresh on or off, beside the time the shown data
- * was last loaded. The icon turns while data loads, always to the end of a
- * whole turn, so a load that comes back at once still shows; turning it on
- * loads at once.
+ * was last loaded. The icon keeps turning while it is on, and otherwise while
+ * data loads; it always stops at the end of a whole turn, so a load that comes
+ * back at once still shows. Turning it on loads at once.
  */
 export function LiveControl({
   enabled,
@@ -29,7 +29,7 @@ export function LiveControl({
 }) {
   const { t, locale } = useI18n();
   const [turning, setTurning] = React.useState(false);
-  if (refreshing && !turning) {
+  if ((enabled || refreshing) && !turning) {
     setTurning(true);
   }
   const action = enabled ? t("dashboard.autoRefreshOff") : t("dashboard.autoRefreshOn");
@@ -45,30 +45,29 @@ export function LiveControl({
         </span>
       ) : null}
       <Tooltip>
+        {/* Both set data-state, so the tooltip hangs on a wrapper and the
+            toggle keeps its own for its pressed look. */}
         <TooltipTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-pressed={enabled}
-            aria-label={action}
-            className={cn(
-              "size-8",
-              enabled ? "bg-accent text-foreground" : "text-muted-foreground",
-            )}
-            onClick={() => onEnabledChange(!enabled)}
-          >
-            <RefreshCw
-              className={cn(
-                "size-4",
-                turning && "animate-spin motion-reduce:animate-none",
-              )}
-              onAnimationIteration={() => {
-                if (!refreshing) {
-                  setTurning(false);
-                }
-              }}
-            />
-          </Button>
+          <span className="inline-flex">
+            <Toggle
+              size="sm"
+              pressed={enabled}
+              onPressedChange={onEnabledChange}
+              aria-label={action}
+            >
+              <RefreshCw
+                className={cn(
+                  "size-4",
+                  turning && "animate-spin motion-reduce:animate-none",
+                )}
+                onAnimationIteration={() => {
+                  if (!enabled && !refreshing) {
+                    setTurning(false);
+                  }
+                }}
+              />
+            </Toggle>
+          </span>
         </TooltipTrigger>
         <TooltipContent>{action}</TooltipContent>
       </Tooltip>

@@ -315,7 +315,7 @@ describe("UsageDashboard", () => {
     expect(screen.queryByText("Loading usage chart...")).toBeNull();
   });
 
-  it("updates on its own every 30 seconds while in view, keeping the events page", async () => {
+  it("updates on its own every 10 seconds while in view, keeping the events page", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       fetchUsageSummaryMock.mockResolvedValue({
@@ -356,7 +356,7 @@ describe("UsageDashboard", () => {
       await screen.findByText("Page 2 of 3");
       const summaryCalls = cardSummaryCalls();
 
-      await vi.advanceTimersByTimeAsync(30_000);
+      await vi.advanceTimersByTimeAsync(10_000);
 
       await waitFor(() => expect(cardSummaryCalls()).toBe(summaryCalls + 1));
       // The chart reloads up to now, and the reader stays on page 2.

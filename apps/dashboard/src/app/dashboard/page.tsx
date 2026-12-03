@@ -229,20 +229,24 @@ export function UsageDashboard() {
   );
 
   // Queries whose key moved with `now` start on their own; the rest (open
-  // ranges, the chart up to now, filter choices) refetch here. Requests
-  // already under way are reused rather than sent twice.
-  const [refreshRequest, setRefreshRequest] = React.useState(0);
+  // ranges, the chart up to now, and, unless left out, filter choices)
+  // refetch here. Requests already under way are reused rather than sent
+  // twice.
+  const [refreshRequest, setRefreshRequest] = React.useState({
+    count: 0,
+    choices: true,
+  });
   React.useEffect(() => {
-    if (refreshRequest > 0) {
+    if (refreshRequest.count > 0) {
       void queryClient.invalidateQueries(
-        { predicate: isUsageQuery },
+        { predicate: refreshRequest.choices ? isUsageQuery : isShownUsageQuery },
         { cancelRefetch: false },
       );
     }
   }, [queryClient, refreshRequest]);
-  const refresh = React.useCallback(() => {
+  const refresh = React.useCallback((choices = true) => {
     setNow(new Date());
-    setRefreshRequest((current) => current + 1);
+    setRefreshRequest((current) => ({ count: current.count + 1, choices }));
   }, []);
   const applyFilters = (nextFilters: FilterDraft): void => {
     setFilters(nextFilters);
@@ -251,9 +255,9 @@ export function UsageDashboard() {
   };
 
   // Live: once the reader turns it on, while the page is in view and nothing
-  // failed, the same refresh runs on a timer. It keeps the events page and
-  // leaves unapplied filters alone; a failure pauses it until the reader
-  // retries.
+  // failed, the same refresh runs on a timer, without the filter choices. It
+  // keeps the events page and leaves unapplied filters alone; a failure pauses
+  // it until the reader retries.
   const [autoRefresh, setAutoRefresh] = React.useState(false);
   const pageVisible = usePageVisible();
   const live = autoRefresh && pageVisible && usageError === null;
@@ -270,9 +274,9 @@ export function UsageDashboard() {
       latestUpdate.current > 0 &&
       Date.now() - latestUpdate.current >= autoRefreshIntervalMs
     ) {
-      refresh();
+      refresh(false);
     }
-    const timer = window.setInterval(refresh, autoRefreshIntervalMs);
+    const timer = window.setInterval(() => refresh(false), autoRefreshIntervalMs);
     return () => window.clearInterval(timer);
   }, [live, refresh]);
 
@@ -356,7 +360,7 @@ export function UsageDashboard() {
   );
 }
 
-const autoRefreshIntervalMs = 30_000;
+const autoRefreshIntervalMs = 10_000;
 
 function subscribeToVisibility(onChange: () => void): () => void {
   document.addEventListener("visibilitychange", onChange);
@@ -387,6 +391,13 @@ const usageQueryRoots = new Set([
 
 function isUsageQuery(query: Query): boolean {
   return usageQueryRoots.has(String(query.queryKey[0]));
+}
+
+// Filter choices only fill the filters' lists, so the live timer leaves them.
+const choiceQueryRoots = new Set(["usage-models", "session-options"]);
+
+function isShownUsageQuery(query: Query): boolean {
+  return isUsageQuery(query) && !choiceQueryRoots.has(String(query.queryKey[0]));
 }
 
 function nonTimeScope(filters: FilterDraft): Omit<UsageQuery, "from" | "to"> {
@@ -759,9 +770,6 @@ function MetricCards({
       label: t("dashboard.metric.requests"),
       value: totals.requests,
       icon: MessageSquare,
-      detail: t("dashboard.metric.responses", {
-        count: formatNumber(totals.responses),
-      }),
       trend: "requests",
     },
     {
