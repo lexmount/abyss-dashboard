@@ -10,6 +10,25 @@ export const defaultLanguage: Language = "zh";
 
 export const messages = {
   zh: {
+    "files.title": "\u6587\u4ef6\u8bbf\u95ee\u8bf7\u6c42",
+    "files.operation": "\u8bf7\u6c42\u7684\u64cd\u4f5c",
+    "files.path": "\u6587\u4ef6\u8def\u5f84",
+    "files.read": "\u8bfb\u53d6",
+    "files.write": "\u5199\u5165",
+    "files.execute": "\u6267\u884c",
+    "files.empty": "\u6682\u65e0\u6587\u4ef6\u8bbf\u95ee\u8bf7\u6c42\u3002",
+    "files.noMatches":
+      "\u6ca1\u6709\u7b26\u5408\u5f53\u524d\u6761\u4ef6\u7684\u6587\u4ef6\u8bbf\u95ee\u8bf7\u6c42\u3002",
+    "files.search":
+      "\u641c\u7d22\u6587\u4ef6\u8def\u5f84\u3001\u5de5\u5177\u540d\u6216\u4f1a\u8bdd ID",
+    "files.loading":
+      "\u6b63\u5728\u67e5\u8be2\u6587\u4ef6\u8bbf\u95ee\u8bb0\u5f55\u2026",
+    "files.range": "\u7b2c {first}\u2013{last} \u6761\u8bb0\u5f55",
+    "files.total": "\u5171 {count} \u6761\u6587\u4ef6\u8bbf\u95ee\u8bf7\u6c42",
+    "files.cancelJump": "\u53d6\u6d88\u8df3\u8f6c",
+    "files.customPlatform": "\u81ea\u5b9a\u4e49\u5e73\u53f0",
+    "files.invalidRange":
+      "\u7ed3\u675f\u65f6\u95f4\u987b\u665a\u4e8e\u5f00\u59cb\u65f6\u95f4\u3002",
     "sessions.event.annotationAdd": "\u6279\u6ce8\u6240\u9009\u6587\u5b57",
     "sessions.event.annotationNote": "\u6279\u6ce8",
     "sessions.event.annotationSave": "\u4fdd\u5b58",
@@ -271,6 +290,21 @@ export const messages = {
     "timeRange.last7Days": "最近 7 天",
   },
   en: {
+    "files.title": "File access requests",
+    "files.operation": "Requested operation",
+    "files.path": "File path",
+    "files.read": "Read",
+    "files.write": "Write",
+    "files.execute": "Execute",
+    "files.empty": "No file access requests yet.",
+    "files.noMatches": "No file requests match these filters.",
+    "files.search": "Search file paths, tool names or session IDs",
+    "files.loading": "Searching file access history\u2026",
+    "files.range": "Requests {first}\u2013{last}",
+    "files.total": "Total requests \u00b7 {count}",
+    "files.cancelJump": "Cancel jump",
+    "files.customPlatform": "Custom platform",
+    "files.invalidRange": "End time must be after start time.",
     "sessions.event.annotationAdd": "Annotate selection",
     "sessions.event.annotationNote": "Review note",
     "sessions.event.annotationSave": "Save",
@@ -539,6 +573,27 @@ export const messages = {
     "timeRange.last7Days": "Last 7 days",
   },
   ja: {
+    "files.title": "\u30d5\u30a1\u30a4\u30eb\u30a2\u30af\u30bb\u30b9\u8981\u6c42",
+    "files.operation": "\u8981\u6c42\u3055\u308c\u305f\u64cd\u4f5c",
+    "files.path": "\u30d5\u30a1\u30a4\u30eb\u30d1\u30b9",
+    "files.read": "\u8aad\u307f\u53d6\u308a",
+    "files.write": "\u66f8\u304d\u8fbc\u307f",
+    "files.execute": "\u5b9f\u884c",
+    "files.empty":
+      "\u30d5\u30a1\u30a4\u30eb\u30a2\u30af\u30bb\u30b9\u8981\u6c42\u306f\u307e\u3060\u3042\u308a\u307e\u305b\u3093\u3002",
+    "files.noMatches":
+      "\u6761\u4ef6\u306b\u4e00\u81f4\u3059\u308b\u30d5\u30a1\u30a4\u30eb\u30a2\u30af\u30bb\u30b9\u8981\u6c42\u306f\u3042\u308a\u307e\u305b\u3093\u3002",
+    "files.search":
+      "\u30d5\u30a1\u30a4\u30eb\u30d1\u30b9\u3001\u30c4\u30fc\u30eb\u540d\u3001\u30bb\u30c3\u30b7\u30e7\u30f3 ID \u3092\u691c\u7d22",
+    "files.loading":
+      "\u30d5\u30a1\u30a4\u30eb\u30a2\u30af\u30bb\u30b9\u5c65\u6b74\u3092\u691c\u7d22\u4e2d\u2026",
+    "files.range": "{first}\u2013{last} \u4ef6\u76ee",
+    "files.total": "\u5408\u8a08 {count} \u4ef6",
+    "files.cancelJump": "\u79fb\u52d5\u3092\u30ad\u30e3\u30f3\u30bb\u30eb",
+    "files.customPlatform":
+      "\u30ab\u30b9\u30bf\u30e0\u30d7\u30e9\u30c3\u30c8\u30d5\u30a9\u30fc\u30e0",
+    "files.invalidRange":
+      "\u7d42\u4e86\u65e5\u6642\u306f\u958b\u59cb\u65e5\u6642\u3088\u308a\u5f8c\u306b\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
     "sessions.event.annotationAdd":
       "\u9078\u629e\u7bc4\u56f2\u306b\u6ce8\u91c8\u3092\u8ffd\u52a0",
     "sessions.event.annotationNote": "\u6ce8\u91c8",

@@ -1,5 +1,7 @@
 "use client";
 
+import { EventSourceCells } from "./event-source-cells";
+import { TablePagination, pageSizeOptions } from "./table-pagination";
 import * as React from "react";
 import {
   keepPreviousData,
@@ -11,19 +13,12 @@ import {
 } from "@tanstack/react-query";
 import {
   Activity,
-  ArrowRight,
   Bot,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Database,
-  ExternalLink,
   MessageSquare,
   RotateCcw,
   Search,
 } from "lucide-react";
-import { Link } from "react-router-dom";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
   fetchDailyTokenUsage,
@@ -43,7 +38,6 @@ import {
   CardAction,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@lexmount.com/abyss-ui";
@@ -77,8 +71,6 @@ import { RefreshControl } from "@/components/refresh-control";
 import { SessionPicker } from "@/components/session-picker";
 import { TimeRangeField } from "@/components/time-range-field";
 import { useI18n } from "@/hooks/use-i18n";
-import { shortSessionId } from "@/lib/session-id";
-import { turnName } from "@/lib/stream-labels";
 import { cn } from "@/lib/utils";
 import {
   agentChoices,
@@ -107,7 +99,6 @@ const defaultNonDateFilters = {
   eventType: "all",
 } satisfies Omit<FilterDraft, "time">;
 
-const pageSizeOptions = [10, 20, 50] as const;
 const tokenChartRangeOptions = [
   { value: "7d", days: 7, labelKey: "dashboard.tokenChart.range7Days" },
   { value: "30d", days: 30, labelKey: "dashboard.tokenChart.range30Days" },
@@ -1052,9 +1043,6 @@ export function RawEventsTable({
                 </TableRow>
               ) : (
                 pagination.pageRows.map((event) => {
-                  const sessionDetailUrl = `/sessions/${encodeURIComponent(event.session_pk)}`;
-                  const eventDetailUrl = `${sessionDetailUrl}?event=${encodeURIComponent(event.id)}`;
-
                   return (
                     <TableRow key={event.id}>
                       <TableCell className="overflow-hidden">
@@ -1062,35 +1050,12 @@ export function RawEventsTable({
                           {formatDateTime(event.observed_at)}
                         </span>
                       </TableCell>
-                      <TableCell className="overflow-hidden">
-                        <Link
-                          to={sessionDetailUrl}
-                          title={event.session_id}
-                          className="text-foreground hover:text-ring inline-flex max-w-full items-center gap-1 font-mono text-xs underline-offset-4 hover:underline"
-                        >
-                          <span className="min-w-0 truncate">
-                            {shortSessionId(event.session_id)}
-                          </span>
-                          <ExternalLink className="text-muted-foreground size-3 shrink-0" />
-                        </Link>
-                      </TableCell>
-                      <TableCell className="overflow-hidden">
-                        <Button
-                          asChild
-                          variant="outline"
-                          size="sm"
-                          className="h-7 max-w-full px-2 text-xs"
-                        >
-                          <Link to={eventDetailUrl} title={t("sessions.event.locate")}>
-                            <span className="truncate">
-                              {event.location
-                                ? turnName(t, formatNumber, event.location.turn)
-                                : t("sessions.event.locate")}
-                            </span>
-                            <ArrowRight className="size-3.5 shrink-0" />
-                          </Link>
-                        </Button>
-                      </TableCell>
+                      <EventSourceCells
+                        sessionPk={event.session_pk}
+                        sessionId={event.session_id}
+                        eventId={event.id}
+                        turn={event.location?.turn}
+                      />
                       <TableCell className="overflow-hidden">
                         <span className="block truncate">{event.llm.model}</span>
                       </TableCell>
@@ -1227,104 +1192,6 @@ function useTablePagination<T>(rows: T[]): TablePaginationState<T> {
     setPageIndex,
     setPageSize,
   };
-}
-
-function TablePagination<T>({
-  pagination,
-  summary,
-}: {
-  pagination: TablePaginationState<T>;
-  /** Replaces the default "rows returned" text. */
-  summary?: string;
-}) {
-  const { t, formatNumber } = useI18n();
-  const canGoBack = pagination.pageIndex > 0;
-  const canGoForward = pagination.pageIndex < pagination.pageCount - 1;
-
-  return (
-    <CardFooter className="flex-col gap-4 border-t pt-4 sm:flex-row sm:justify-between">
-      <div className="text-muted-foreground text-sm">
-        {summary ??
-          t("pagination.rowsReturned", {
-            count: formatNumber(pagination.totalRows),
-          })}
-      </div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium">{t("pagination.rowsPerPage")}</span>
-          <Select
-            value={pagination.pageSize.toString()}
-            onValueChange={(value) => pagination.setPageSize(Number(value))}
-          >
-            <SelectTrigger className="h-9 w-[72px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent side="top">
-              {pageSizeOptions.map((pageSize) => (
-                <SelectItem key={pageSize} value={pageSize.toString()}>
-                  {pageSize}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex items-center justify-between gap-2 sm:justify-start">
-          <div className="text-sm font-medium">
-            {t("pagination.page", {
-              page: pagination.pageIndex + 1,
-              pageCount: pagination.pageCount,
-            })}
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="hidden size-8 sm:inline-flex"
-              disabled={!canGoBack}
-              aria-label={t("pagination.first")}
-              onClick={() => pagination.setPageIndex(0)}
-            >
-              <ChevronsLeft className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="size-8"
-              disabled={!canGoBack}
-              aria-label={t("pagination.previous")}
-              onClick={() => pagination.setPageIndex(pagination.pageIndex - 1)}
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="size-8"
-              disabled={!canGoForward}
-              aria-label={t("pagination.next")}
-              onClick={() => pagination.setPageIndex(pagination.pageIndex + 1)}
-            >
-              <ChevronRight className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="hidden size-8 sm:inline-flex"
-              disabled={!canGoForward}
-              aria-label={t("pagination.last")}
-              onClick={() => pagination.setPageIndex(pagination.pageCount - 1)}
-            >
-              <ChevronsRight className="size-4" />
-            </Button>
-          </div>
-        </div>
-      </div>
-    </CardFooter>
-  );
 }
 
 interface UsageTotals {
