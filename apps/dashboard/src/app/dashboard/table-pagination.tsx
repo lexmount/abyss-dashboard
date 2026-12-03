@@ -1,4 +1,4 @@
-import type * as React from "react";
+import * as React from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import {
   Button,
@@ -128,10 +128,13 @@ export function TablePagination({
 function PaginationButton({
   label,
   busy,
+  disabled,
   children,
   className,
   ...props
 }: React.ComponentProps<typeof Button> & { label: string; busy: boolean }) {
+  const [focused, setFocused] = React.useState(false);
+  const unavailable = disabled || busy;
   return (
     <Button
       type="button"
@@ -140,8 +143,12 @@ function PaginationButton({
       className={`size-8 aria-disabled:opacity-50 ${className ?? ""}`}
       aria-label={label}
       {...props}
-      aria-disabled={busy || undefined}
-      onClick={busy ? undefined : props.onClick}
+      disabled={disabled && !focused}
+      aria-disabled={unavailable || undefined}
+      tabIndex={disabled ? -1 : undefined}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onClick={unavailable ? undefined : props.onClick}
     >
       {children}
     </Button>

@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { fetchJson } from "@/api/http";
+import { ApiError, fetchJson } from "@/api/http";
 import { I18nProvider } from "@/contexts/i18n-context";
 import { FileAccessTable } from "./file-access-table";
 
@@ -199,6 +199,14 @@ it("keeps the current rows, footer and keyboard focus until the requested page i
   expect(await screen.findByText("second/1")).toBeInTheDocument();
   expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
   expect(screen.queryByText("first/9")).not.toBeInTheDocument();
+  expect(next).toHaveFocus();
+  expect(next).toHaveAttribute("aria-disabled", "true");
+  const first = screen.getByRole("button", { name: "Go to first page" });
+  first.focus();
+  await userEvent.keyboard("{Enter}");
+  await screen.findByText("first/9");
+  expect(first).toHaveFocus();
+  expect(first).toHaveAttribute("aria-disabled", "true");
   client.clear();
 });
 
@@ -241,3 +249,41 @@ it("keeps the source page available when a page fails and retries the same curso
   expect(api.mock.calls[1][0]).toEqual(api.mock.calls[2][0]);
   client.clear();
 });
+
+it.each([401, 403])(
+  "discards previously visible rows and cached pages on HTTP %i, including during retry",
+  async (status) => {
+    window.localStorage.setItem("abyss-ui-language", "en");
+    let finish!: (value: ReturnType<typeof batch>) => void;
+    const pending = new Promise<ReturnType<typeof batch>>((resolve) => {
+      finish = resolve;
+    });
+    const api = vi
+      .mocked(fetchJson)
+      .mockResolvedValueOnce(batch("private", 10, cursor))
+      .mockRejectedValueOnce(new ApiError("denied", status))
+      .mockReturnValueOnce(pending);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderTable(client);
+    await screen.findByText("private/0");
+    const firstKey = client.getQueryCache().getAll()[0].queryKey;
+    await userEvent.click(screen.getByRole("button", { name: "Go to last page" }));
+    await screen.findByRole("alert");
+    expect(client.getQueryData(firstKey)).toBeUndefined();
+    expect(screen.queryByText("private/0")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Cancel jump" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(api).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByText("private/0")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Cancel jump" }),
+    ).not.toBeInTheDocument();
+    finish(batch("authorized", 1, null));
+    await screen.findByText("authorized/0");
+    expect(screen.queryByText("private/0")).not.toBeInTheDocument();
+    client.clear();
+  },
+);

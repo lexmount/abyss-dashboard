@@ -14,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@lexmount.com/abyss-ui";
-import { apiErrorKind } from "@/api/http";
 import { RefreshControl } from "@/components/refresh-control";
 import { useI18n } from "@/hooks/use-i18n";
 import { agentDisplayName } from "@/lib/agents";
@@ -35,6 +34,7 @@ export function FileAccessTable() {
   const {
     query,
     displayed,
+    failed,
     navigating,
     goToPage,
     goToLast,
@@ -44,9 +44,7 @@ export function FileAccessTable() {
   } = useFileAccessPages("standalone", filters, size);
   const { page, index = 0, total, updatedAt = 0 } = displayed ?? {};
   const first = index * size + 1;
-  const showPage =
-    page && !(query.isError && apiErrorKind(query.error) === "unauthorized");
-  const errorNotice = query.isError && (
+  const errorNotice = failed && (
     <span role="alert">
       {t("comparison.error")}{" "}
       <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
@@ -59,12 +57,12 @@ export function FileAccessTable() {
       <CardHeader className="flex flex-wrap items-center justify-between gap-3">
         <CardTitle>{t("files.title")}</CardTitle>
         <CardAction className="flex flex-wrap items-center gap-2">
-          {cancelSeek && (query.isPending || query.isError) && (
+          {cancelSeek && (query.isPending || failed) && (
             <Button variant="outline" size="sm" onClick={cancelSeek}>
               {t("files.cancelJump")}
             </Button>
           )}
-          {showPage && errorNotice}
+          {page && errorNotice}
           <RefreshControl
             refreshing={query.isFetching}
             updatedAt={updatedAt}
@@ -110,7 +108,7 @@ export function FileAccessTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {query.isError && !showPage ? (
+            {failed && !page ? (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center">
                   {errorNotice}
@@ -173,7 +171,7 @@ export function FileAccessTable() {
           </TableBody>
         </Table>
       </CardContent>
-      {page && showPage && (
+      {page && (
         <TablePagination
           navigationBusy={navigating}
           sizes={filePageSizes}

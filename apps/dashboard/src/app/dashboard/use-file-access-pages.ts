@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiErrorKind } from "@/api/http";
 import { readFilePage, type FileCursor } from "@/api/file-access";
 
 interface DisplayedPage {
@@ -34,18 +35,31 @@ export function useFileAccessPages(owner: string, filters: string, size: number)
       nav.lastFrom !== undefined,
     ],
     queryFn: async ({ signal }) => {
-      const following: FileCursor[] = [];
-      let page = await readFilePage(filters, start, size, signal);
-      // Only a last-page jump walks the rest of the history. Retain cursors for
-      // navigation and discard the intermediate records.
-      while (nav.lastFrom !== undefined && page.next) {
-        following.push(page.next);
-        page = await readFilePage(filters, page.next, size, signal);
+      try {
+        const following: FileCursor[] = [];
+        let page = await readFilePage(filters, start, size, signal);
+        // Only a last-page jump walks the rest of the history. Retain cursors for
+        // navigation and discard the intermediate records.
+        while (nav.lastFrom !== undefined && page.next) {
+          following.push(page.next);
+          page = await readFilePage(filters, page.next, size, signal);
+        }
+        return { page, following };
+      } catch (error) {
+        if (signal.aborted || apiErrorKind(error) !== "unauthorized") throw error;
+        // Cache an explicit denial in place of any previously authorized response.
+        // A retry must not redisplay those records before the server grants access.
+        client.removeQueries({
+          queryKey: ["owner-file-accesses", owner],
+          type: "inactive",
+        });
+        return null;
       }
-      return { page, following };
     },
     staleTime: 60_000,
   });
+  const denied = query.data === null;
+  if (denied && nav.source) setNav({ ...nav, source: undefined });
   const { page, following } = query.data ?? {};
   const index = nav.index + (following?.length ?? 0);
   const next = page?.next;
@@ -68,7 +82,7 @@ export function useFileAccessPages(owner: string, filters: string, size: number)
     page && !next ? index * size + page.count : sameNext ? nav.total : undefined;
   // Keep the rows and footer from the same completed page while a cursor loads.
   // Resetting filters, the page size or the owner must never carry those rows over.
-  const source = nav.source;
+  const source = denied ? undefined : nav.source;
   const resolved = page && {
     owner,
     filters,
@@ -108,12 +122,13 @@ export function useFileAccessPages(owner: string, filters: string, size: number)
     if (!start && filters === nextFilters) void query.refetch();
   };
   const cancelSeek =
-    nav.lastFrom === undefined
+    nav.lastFrom === undefined || !nav.source
       ? undefined
       : () => setNav({ ...nav, index: nav.lastFrom ?? 0, lastFrom: undefined });
   return {
     query,
     displayed,
+    failed: denied || query.isError,
     navigating: !!displayed && !resolved,
     goToPage,
     goToLast,
