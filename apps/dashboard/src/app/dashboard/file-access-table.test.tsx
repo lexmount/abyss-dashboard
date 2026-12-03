@@ -55,6 +55,7 @@ it("continues through an empty scan page and links the requested operation to it
   expect(vi.mocked(fetchJson).mock.calls[1][0]).toContain(
     new URLSearchParams(next).toString(),
   );
+  expect(screen.getByRole("combobox", { name: "Rows per page" })).toHaveValue("25");
   expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
   client.clear();
 });

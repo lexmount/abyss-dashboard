@@ -29,7 +29,7 @@ const defaults = () => ({
   time: createTimeRange("any"),
 });
 const selectClass =
-  "h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground";
+  "h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground";
 
 export function FileAccessTable() {
   const { t, locale } = useI18n();
@@ -99,7 +99,7 @@ export function FileAccessTable() {
               <Label htmlFor={id + "agent"}>{t("common.agent")}</Label>
               <select
                 id={id + "agent"}
-                className={selectClass}
+                className={selectClass + " w-full"}
                 value={draft.agent}
                 onChange={(e) => setDraft({ ...draft, agent: e.target.value })}
               >
@@ -133,7 +133,7 @@ export function FileAccessTable() {
             <div className="grid gap-2">
               <Label htmlFor={id + "op"}>{t("files.operation")}</Label>
               <select
-                className={selectClass}
+                className={selectClass + " w-full"}
                 id={id + "op"}
                 value={draft.operation}
                 onChange={(e) => setDraft({ ...draft, operation: e.target.value })}
@@ -179,9 +179,10 @@ export function FileAccessTable() {
                 })
               : null}
           </span>
-          <label className="flex items-center gap-2">
-            {t("pagination.rowsPerPage")}
+          <div className="flex items-center gap-2 whitespace-nowrap">
+            <label htmlFor={id + "page-size"}>{t("pagination.rowsPerPage")}</label>
             <select
+              id={id + "page-size"}
               className={selectClass + " w-auto"}
               value={size}
               onChange={(e) => {
@@ -193,7 +194,7 @@ export function FileAccessTable() {
                 <option key={n}>{n}</option>
               ))}
             </select>
-          </label>
+          </div>
           <Button
             variant="outline"
             size="sm"
