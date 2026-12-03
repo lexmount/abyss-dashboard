@@ -18,17 +18,23 @@ import {
   UsageDashboard,
 } from "./page";
 
-const { fetchDailyTokenUsageMock, fetchRawEventsMock, fetchUsageSummaryMock } =
-  vi.hoisted(() => ({
-    fetchDailyTokenUsageMock: vi.fn(),
-    fetchRawEventsMock: vi.fn(),
-    fetchUsageSummaryMock: vi.fn(),
-  }));
+const {
+  fetchDailyActivityMock,
+  fetchDailyTokenUsageMock,
+  fetchRawEventsMock,
+  fetchUsageSummaryMock,
+} = vi.hoisted(() => ({
+  fetchDailyActivityMock: vi.fn(),
+  fetchDailyTokenUsageMock: vi.fn(),
+  fetchRawEventsMock: vi.fn(),
+  fetchUsageSummaryMock: vi.fn(),
+}));
 
 vi.mock("@/api/usage", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/usage")>();
   return {
     ...actual,
+    fetchDailyActivity: fetchDailyActivityMock,
     fetchDailyTokenUsage: fetchDailyTokenUsageMock,
     fetchRawEvents: fetchRawEventsMock,
     fetchUsageSummary: fetchUsageSummaryMock,
@@ -210,10 +216,18 @@ describe("UsageDashboard", () => {
       next_page_token: null,
     });
     fetchRawEventsMock.mockResolvedValue({ events: [], next_page_token: null });
+    fetchDailyActivityMock.mockResolvedValue({
+      from: null,
+      to: null,
+      group_by: ["day", "agent"],
+      rows: [],
+      next_page_token: null,
+    });
   });
 
   afterEach(() => {
     cleanup();
+    fetchDailyActivityMock.mockReset();
     fetchUsageSummaryMock.mockReset();
     fetchDailyTokenUsageMock.mockReset();
     fetchRawEventsMock.mockReset();
@@ -292,7 +306,9 @@ describe("UsageDashboard", () => {
     );
     const summaryCalls = cardSummaryCalls();
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Refresh" }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Turn on auto refresh" }));
 
     await waitFor(() => expect(cardSummaryCalls()).toBe(summaryCalls + 1));
     await waitFor(() => expect(fetchDailyTokenUsageMock).toHaveBeenCalledTimes(2));
@@ -330,10 +346,13 @@ describe("UsageDashboard", () => {
       );
       await screen.findByText("Page 1 of 3");
       await waitFor(() => expect(fetchDailyTokenUsageMock).toHaveBeenCalledTimes(1));
-      expect(screen.getByText("Live")).toBeInTheDocument();
-      await userEvent
-        .setup({ advanceTimers: vi.advanceTimersByTime })
-        .click(screen.getByRole("button", { name: "Go to next page" }));
+      // Off until the reader turns it on, which loads at once.
+      expect(screen.getAllByText("Paused")).toHaveLength(4);
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await user.click(screen.getByRole("button", { name: "Turn on auto refresh" }));
+      expect(screen.getAllByText("Live")).toHaveLength(4);
+      await waitFor(() => expect(fetchDailyTokenUsageMock).toHaveBeenCalledTimes(2));
+      await user.click(screen.getByRole("button", { name: "Go to next page" }));
       await screen.findByText("Page 2 of 3");
       const summaryCalls = cardSummaryCalls();
 
@@ -341,7 +360,7 @@ describe("UsageDashboard", () => {
 
       await waitFor(() => expect(cardSummaryCalls()).toBe(summaryCalls + 1));
       // The chart reloads up to now, and the reader stays on page 2.
-      await waitFor(() => expect(fetchDailyTokenUsageMock).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(fetchDailyTokenUsageMock).toHaveBeenCalledTimes(3));
       expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
       expect(fetchRawEventsMock).toHaveBeenLastCalledWith(expect.any(Object), {
         limit: 10,
@@ -353,7 +372,7 @@ describe("UsageDashboard", () => {
         .spyOn(document, "visibilityState", "get")
         .mockReturnValue("hidden");
       document.dispatchEvent(new Event("visibilitychange"));
-      expect(await screen.findByText("Paused")).toBeInTheDocument();
+      expect(await screen.findAllByText("Paused")).toHaveLength(4);
       await vi.advanceTimersByTimeAsync(90_000);
       expect(cardSummaryCalls()).toBe(summaryCalls + 1);
       visibility.mockRestore();

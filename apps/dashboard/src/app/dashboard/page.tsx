@@ -12,6 +12,10 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
+  Activity,
+  Bot,
+  Database,
+  MessageSquare,
   RotateCcw,
   Search,
 } from "lucide-react";
@@ -25,6 +29,7 @@ import {
   YAxis,
 } from "recharts";
 import {
+  fetchDailyActivity,
   fetchDailyTokenUsage,
   fetchRawEvents,
   fetchUsageSummary,
@@ -71,7 +76,7 @@ import { ToggleGroup, ToggleGroupItem } from "@lexmount.com/abyss-ui";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@lexmount.com/abyss-ui";
 import { asFilterOptions, MultiSelectFilter } from "@/components/multi-select-filter";
 import { QueryErrorBanner } from "@/components/query-error";
-import { RefreshControl } from "@/components/refresh-control";
+import { LiveControl } from "@/components/live-control";
 import { SessionPicker } from "@/components/session-picker";
 import { TimeRangeField } from "@/components/time-range-field";
 import { useI18n } from "@/hooks/use-i18n";
@@ -84,6 +89,7 @@ import {
 } from "@/lib/usage-choices";
 import { createTimeRange, resolveTimeRange, type TimeRange } from "@/lib/time-range";
 import { agentDisplayName, agentFilterOptions } from "@/lib/agents";
+import { type ActivityDay, activityByDay, MetricTrend } from "./metric-trend";
 
 /** Each list matches any of its values; an empty list matches everything. */
 interface FilterDraft {
@@ -160,6 +166,12 @@ export function UsageDashboard() {
         viewerTimeZone,
       ),
   });
+  // The cards' days follow the filtered range, as their numbers do.
+  const activityQuery = useQuery({
+    queryKey: [activityQueryRoot, query, viewerTimeZone],
+    queryFn: () => fetchDailyActivity(query, viewerTimeZone),
+    placeholderData: keepPreviousData,
+  });
   // Recent events page through the backend, so every matching event is
   // reachable rather than only the newest hundred.
   const [eventsPage, setEventsPage] = React.useState(0);
@@ -186,6 +198,10 @@ export function UsageDashboard() {
   );
   const totals = React.useMemo(() => summarizeRows(rows), [rows]);
   const agentCount = React.useMemo(() => countAgents(rows), [rows]);
+  const activityDays = React.useMemo(
+    () => activityByDay(activityQuery.data?.rows ?? [], query),
+    [activityQuery.data?.rows, query],
+  );
 
   // The chart redraws only once its range has arrived, and only when the
   // numbers changed, so a refresh or a new range does not blank it.
@@ -203,9 +219,11 @@ export function UsageDashboard() {
   const chartError = tokenChartQuery.error;
 
   const refreshing = useIsFetching({ predicate: isUsageQuery }) > 0;
-  const usageError = summaryQuery.error ?? chartError ?? eventsQuery.error;
+  const usageError =
+    summaryQuery.error ?? chartError ?? activityQuery.error ?? eventsQuery.error;
   const updatedAt = Math.max(
     summaryQuery.dataUpdatedAt,
+    activityQuery.dataUpdatedAt,
     eventsQuery.dataUpdatedAt,
     tokenChartQuery.dataUpdatedAt,
   );
@@ -232,11 +250,13 @@ export function UsageDashboard() {
     refresh();
   };
 
-  // Live: while the page is in view and nothing failed, the same refresh runs
-  // on a timer. It keeps the events page and leaves unapplied filters alone; a
-  // failure pauses it until the reader retries.
+  // Live: once the reader turns it on, while the page is in view and nothing
+  // failed, the same refresh runs on a timer. It keeps the events page and
+  // leaves unapplied filters alone; a failure pauses it until the reader
+  // retries.
+  const [autoRefresh, setAutoRefresh] = React.useState(false);
   const pageVisible = usePageVisible();
-  const live = pageVisible && usageError === null;
+  const live = autoRefresh && pageVisible && usageError === null;
   const latestUpdate = React.useRef(updatedAt);
   React.useEffect(() => {
     latestUpdate.current = updatedAt;
@@ -260,20 +280,17 @@ export function UsageDashboard() {
     <BaseLayout
       title={t("dashboard.title")}
       headerAction={
-        <div className="flex items-center gap-3">
-          <Badge
-            variant="outline"
-            data-live={live}
-            className={cn(!live && "text-muted-foreground")}
-          >
-            {live ? t("common.live") : t("common.livePaused")}
-          </Badge>
-          <RefreshControl
-            refreshing={refreshing}
-            updatedAt={updatedAt}
-            onRefresh={() => applyFilters(filters)}
-          />
-        </div>
+        <LiveControl
+          enabled={autoRefresh}
+          refreshing={refreshing}
+          updatedAt={updatedAt}
+          onEnabledChange={(enabled) => {
+            setAutoRefresh(enabled);
+            if (enabled) {
+              refresh();
+            }
+          }}
+        />
       }
     >
       <div className="@container/main space-y-6 px-4 lg:px-6">
@@ -302,6 +319,8 @@ export function UsageDashboard() {
         <MetricCards
           totals={totals}
           agentCount={agentCount}
+          activity={activityDays}
+          live={live}
           loading={summaryQuery.isLoading}
           unavailable={summaryQuery.isError}
         />
@@ -354,6 +373,7 @@ function usePageVisible(): boolean {
 }
 
 const tokenChartQueryRoot = "usage-token-days";
+const activityQueryRoot = "usage-activity-days";
 const emptyChartRows: ChartRow[] = [];
 
 const usageQueryRoots = new Set([
@@ -362,6 +382,7 @@ const usageQueryRoots = new Set([
   "usage-models",
   "session-options",
   tokenChartQueryRoot,
+  activityQueryRoot,
 ]);
 
 function isUsageQuery(query: Query): boolean {
@@ -451,74 +472,72 @@ function UsageFilters({ draft, onDraftChange, onApply, onReset }: UsageFiltersPr
   );
   return (
     <Card>
-      <CardContent className="flex flex-col gap-4 xl:flex-row xl:items-end">
-        <div
-          className="dashboard-filter-grid grid min-w-0 flex-1 gap-4"
-          data-testid="usage-filters-grid"
-          data-time-range={draft.time.preset}
-        >
-          <TimeRangeField
-            value={draft.time}
-            onChange={(time) => update("time", time)}
-          />
-          <Field label={t("common.agent")}>
-            <MultiSelectFilter
-              label={t("common.agent")}
-              options={agentOptions}
-              value={draft.agentNames}
-              onChange={(agentNames) => update("agentNames", agentNames)}
-            />
-          </Field>
-          <Field label={t("common.provider")}>
-            <MultiSelectFilter
-              label={t("common.provider")}
-              options={providerOptions}
-              value={draft.providers}
-              onChange={(providers) => update("providers", providers)}
-            />
-          </Field>
-          <Field label={t("common.model")}>
-            <MultiSelectFilter
-              label={t("common.model")}
-              options={modelOptions}
-              value={draft.models}
-              mono
-              onChange={(models) => update("models", models)}
-            />
-          </Field>
-          <Field label={t("common.session")}>
-            <SessionPicker
-              value={draft.sessionIds}
-              scope={pickerScope}
-              onChange={(sessionIds) => update("sessionIds", sessionIds)}
-            />
-          </Field>
-          <Field label={t("common.event")}>
-            <Select
-              value={draft.eventType}
-              onValueChange={(value) => update("eventType", value)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t("common.all")}</SelectItem>
-                <SelectItem value="request">{t("common.request")}</SelectItem>
-                <SelectItem value="response">{t("common.response")}</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
-        </div>
-        <div className="flex shrink-0 justify-end gap-2">
-          <Button variant="outline" onClick={onReset}>
+      <CardHeader className="flex items-center justify-between">
+        <CardTitle>{t("dashboard.filters.title")}</CardTitle>
+        <CardAction className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={onReset}>
             <RotateCcw className="size-4" />
             {t("common.reset")}
           </Button>
-          <Button onClick={onApply}>
+          <Button size="sm" onClick={onApply}>
             <Search className="size-4" />
             {t("common.apply")}
           </Button>
-        </div>
+        </CardAction>
+      </CardHeader>
+      <CardContent
+        className="dashboard-filter-grid grid gap-4"
+        data-testid="usage-filters-grid"
+        data-time-range={draft.time.preset}
+      >
+        <TimeRangeField value={draft.time} onChange={(time) => update("time", time)} />
+        <Field label={t("common.agent")}>
+          <MultiSelectFilter
+            label={t("common.agent")}
+            options={agentOptions}
+            value={draft.agentNames}
+            onChange={(agentNames) => update("agentNames", agentNames)}
+          />
+        </Field>
+        <Field label={t("common.provider")}>
+          <MultiSelectFilter
+            label={t("common.provider")}
+            options={providerOptions}
+            value={draft.providers}
+            onChange={(providers) => update("providers", providers)}
+          />
+        </Field>
+        <Field label={t("common.model")}>
+          <MultiSelectFilter
+            label={t("common.model")}
+            options={modelOptions}
+            value={draft.models}
+            mono
+            onChange={(models) => update("models", models)}
+          />
+        </Field>
+        <Field label={t("common.session")}>
+          <SessionPicker
+            value={draft.sessionIds}
+            scope={pickerScope}
+            onChange={(sessionIds) => update("sessionIds", sessionIds)}
+          />
+        </Field>
+        <Field label={t("common.event")}>
+          <Select
+            value={draft.eventType}
+            onValueChange={(value) => update("eventType", value)}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("common.all")}</SelectItem>
+              <SelectItem value="request">{t("common.request")}</SelectItem>
+              <SelectItem value="response">{t("common.response")}</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
       </CardContent>
     </Card>
   );
@@ -698,20 +717,34 @@ function TokenTooltipRow({
 function MetricCards({
   totals,
   agentCount,
+  activity,
+  live,
   loading,
   unavailable,
 }: {
   totals: UsageTotals;
   agentCount: number;
+  /** The range's days, for the small cards' trends. */
+  activity: ActivityDay[];
+  /** Whether the numbers are updating on their own right now. */
+  live: boolean;
   loading: boolean;
   /** The summary failed, so there are no numbers to show. */
   unavailable: boolean;
 }) {
   const { t, formatNumber } = useI18n();
-  const cards = [
+  const cards: {
+    label: string;
+    value: number;
+    icon: typeof Database;
+    detail?: React.ReactNode;
+    trend?: "sessions" | "requests" | "agents";
+    wide?: boolean;
+  }[] = [
     {
       label: t("dashboard.metric.totalTokens"),
       value: totals.totalTokens,
+      icon: Database,
       detail: <TokenBreakdown totals={totals} />,
       // Room for the breakdown's labels.
       wide: true,
@@ -719,17 +752,23 @@ function MetricCards({
     {
       label: t("dashboard.metric.sessions"),
       value: totals.sessions,
+      icon: Activity,
+      trend: "sessions",
     },
     {
       label: t("dashboard.metric.requests"),
       value: totals.requests,
+      icon: MessageSquare,
       detail: t("dashboard.metric.responses", {
         count: formatNumber(totals.responses),
       }),
+      trend: "requests",
     },
     {
       label: t("dashboard.metric.agents"),
       value: agentCount,
+      icon: Bot,
+      trend: "agents",
     },
   ];
 
@@ -745,9 +784,29 @@ function MetricCards({
             <CardTitle className="text-2xl font-semibold tabular-nums @[300px]/card:text-3xl">
               {unavailable ? "—" : loading ? "..." : formatNumber(card.value)}
             </CardTitle>
+            <CardAction>
+              <Badge
+                variant="outline"
+                data-live={live}
+                className={cn(!live && "text-muted-foreground")}
+              >
+                <card.icon className="size-3.5" />
+                {live ? t("common.live") : t("common.livePaused")}
+              </Badge>
+            </CardAction>
           </CardHeader>
-          <CardContent className="text-muted-foreground text-sm">
+          <CardContent className="text-muted-foreground flex flex-1 flex-col gap-3 text-sm">
             {unavailable ? t("dashboard.sectionUnavailable") : card.detail}
+            {!unavailable && card.trend && activity.length > 1 ? (
+              <div className="relative min-h-10 flex-1">
+                <MetricTrend
+                  days={activity}
+                  metric={card.trend}
+                  label={card.label}
+                  className="absolute inset-0"
+                />
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       ))}
