@@ -1,3 +1,4 @@
+import * as React from "react";
 import { RefreshCw } from "lucide-react";
 import {
   Button,
@@ -10,8 +11,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * Turns the page's auto refresh on or off, beside the time the shown data
- * was last loaded. The icon turns while data loads; turning it on loads at
- * once.
+ * was last loaded. The icon turns while data loads, always to the end of a
+ * whole turn, so a load that comes back at once still shows; turning it on
+ * loads at once.
  */
 export function LiveControl({
   enabled,
@@ -26,6 +28,10 @@ export function LiveControl({
   onEnabledChange: (enabled: boolean) => void;
 }) {
   const { t, locale } = useI18n();
+  const [turning, setTurning] = React.useState(false);
+  if (refreshing && !turning) {
+    setTurning(true);
+  }
   const action = enabled ? t("dashboard.autoRefreshOff") : t("dashboard.autoRefreshOn");
   return (
     <div className="flex items-center gap-2">
@@ -54,8 +60,13 @@ export function LiveControl({
             <RefreshCw
               className={cn(
                 "size-4",
-                refreshing && "animate-spin motion-reduce:animate-none",
+                turning && "animate-spin motion-reduce:animate-none",
               )}
+              onAnimationIteration={() => {
+                if (!refreshing) {
+                  setTurning(false);
+                }
+              }}
             />
           </Button>
         </TooltipTrigger>
