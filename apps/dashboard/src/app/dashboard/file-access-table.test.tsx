@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, cleanup } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { fetchJson } from "@/api/http";
 import { I18nProvider } from "@/contexts/i18n-context";
@@ -8,6 +8,7 @@ import { FileAccessTable } from "./file-access-table";
 vi.mock("@/api/http", () => ({ fetchJson: vi.fn() }));
 afterEach(() => {
   cleanup();
+  window.localStorage.removeItem("abyss-ui-language");
   vi.clearAllMocks();
 });
 
@@ -32,6 +33,7 @@ it("continues through an empty scan page and links the requested operation to it
       ],
       next: null,
     });
+  window.localStorage.setItem("abyss-ui-language", "en");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
@@ -40,11 +42,10 @@ it("continues through an empty scan page and links the requested operation to it
       </I18nProvider>
     </QueryClientProvider>,
   );
-  fireEvent.click(await screen.findByRole("button"));
   const path = await screen.findByText("tools/check one.py");
   expect(path.textContent).toBe("tools/check  one.py");
   expect(path).toHaveClass("whitespace-pre-wrap");
-  expect(screen.getByText("linux")).toBeInTheDocument();
+  expect(screen.getByRole("cell", { name: "linux" })).toBeInTheDocument();
   expect(screen.getByRole("link")).toHaveAttribute(
     "href",
     "/sessions/session-1?event=event-1",
@@ -54,6 +55,6 @@ it("continues through an empty scan page and links the requested operation to it
   expect(vi.mocked(fetchJson).mock.calls[1][0]).toContain(
     new URLSearchParams(next).toString(),
   );
-  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
   client.clear();
 });

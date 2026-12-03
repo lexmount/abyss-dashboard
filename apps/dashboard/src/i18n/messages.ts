@@ -16,9 +16,16 @@ export const messages = {
     "files.read": "\u8bfb\u53d6",
     "files.write": "\u5199\u5165",
     "files.execute": "\u6267\u884c",
-    "files.empty":
-      "\u5df2\u67e5\u770b\u7684\u54cd\u5e94\u4e2d\u6ca1\u6709\u53ef\u8bc6\u522b\u7684\u6587\u4ef6\u8bf7\u6c42\u3002",
-    "files.older": "\u67e5\u770b\u66f4\u65e9\u7684\u54cd\u5e94",
+    "files.empty": "\u6682\u65e0\u6587\u4ef6\u8bbf\u95ee\u8bf7\u6c42\u3002",
+    "files.noMatches":
+      "\u6ca1\u6709\u7b26\u5408\u5f53\u524d\u6761\u4ef6\u7684\u6587\u4ef6\u8bbf\u95ee\u8bf7\u6c42\u3002",
+    "files.search":
+      "\u641c\u7d22\u6587\u4ef6\u8def\u5f84\u3001\u5de5\u5177\u540d\u6216\u4f1a\u8bdd ID",
+    "files.loading":
+      "\u6b63\u5728\u67e5\u8be2\u6587\u4ef6\u8bbf\u95ee\u8bb0\u5f55\u2026",
+    "files.range": "\u7b2c {first}\u2013{last} \u6761\u8bb0\u5f55",
+    "files.invalidRange":
+      "\u7ed3\u675f\u65f6\u95f4\u987b\u665a\u4e8e\u5f00\u59cb\u65f6\u95f4\u3002",
     "sessions.event.annotationAdd": "\u6279\u6ce8\u6240\u9009\u6587\u5b57",
     "sessions.event.annotationNote": "\u6279\u6ce8",
     "sessions.event.annotationSave": "\u4fdd\u5b58",
@@ -286,8 +293,12 @@ export const messages = {
     "files.read": "Read",
     "files.write": "Write",
     "files.execute": "Execute",
-    "files.empty": "No recognized file requests in the responses shown.",
-    "files.older": "Load older responses",
+    "files.empty": "No file access requests yet.",
+    "files.noMatches": "No file requests match these filters.",
+    "files.search": "Search file paths, tool names or session IDs",
+    "files.loading": "Searching file access history\u2026",
+    "files.range": "Requests {first}\u2013{last}",
+    "files.invalidRange": "End time must be after start time.",
     "sessions.event.annotationAdd": "Annotate selection",
     "sessions.event.annotationNote": "Review note",
     "sessions.event.annotationSave": "Save",
@@ -563,8 +574,16 @@ export const messages = {
     "files.write": "\u66f8\u304d\u8fbc\u307f",
     "files.execute": "\u5b9f\u884c",
     "files.empty":
-      "\u8868\u793a\u4e2d\u306e\u5fdc\u7b54\u306b\u8a72\u5f53\u3059\u308b\u30d5\u30a1\u30a4\u30eb\u8981\u6c42\u306f\u3042\u308a\u307e\u305b\u3093\u3002",
-    "files.older": "\u4ee5\u524d\u306e\u5fdc\u7b54\u3092\u8868\u793a",
+      "\u30d5\u30a1\u30a4\u30eb\u30a2\u30af\u30bb\u30b9\u8981\u6c42\u306f\u307e\u3060\u3042\u308a\u307e\u305b\u3093\u3002",
+    "files.noMatches":
+      "\u6761\u4ef6\u306b\u4e00\u81f4\u3059\u308b\u30d5\u30a1\u30a4\u30eb\u30a2\u30af\u30bb\u30b9\u8981\u6c42\u306f\u3042\u308a\u307e\u305b\u3093\u3002",
+    "files.search":
+      "\u30d5\u30a1\u30a4\u30eb\u30d1\u30b9\u3001\u30c4\u30fc\u30eb\u540d\u3001\u30bb\u30c3\u30b7\u30e7\u30f3 ID \u3092\u691c\u7d22",
+    "files.loading":
+      "\u30d5\u30a1\u30a4\u30eb\u30a2\u30af\u30bb\u30b9\u5c65\u6b74\u3092\u691c\u7d22\u4e2d\u2026",
+    "files.range": "{first}\u2013{last} \u4ef6\u76ee",
+    "files.invalidRange":
+      "\u7d42\u4e86\u65e5\u6642\u306f\u958b\u59cb\u65e5\u6642\u3088\u308a\u5f8c\u306b\u3057\u3066\u304f\u3060\u3055\u3044\u3002",
     "sessions.event.annotationAdd":
       "\u9078\u629e\u7bc4\u56f2\u306b\u6ce8\u91c8\u3092\u8ffd\u52a0",
     "sessions.event.annotationNote": "\u6ce8\u91c8",
