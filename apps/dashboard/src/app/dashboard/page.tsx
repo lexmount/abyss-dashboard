@@ -12,10 +12,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  Activity,
-  Bot,
-  Database,
-  MessageSquare,
   RotateCcw,
   Search,
 } from "lucide-react";
@@ -261,7 +257,25 @@ export function UsageDashboard() {
   }, [live, refresh]);
 
   return (
-    <BaseLayout title={t("dashboard.title")} description={t("dashboard.description")}>
+    <BaseLayout
+      title={t("dashboard.title")}
+      headerAction={
+        <div className="flex items-center gap-3">
+          <Badge
+            variant="outline"
+            data-live={live}
+            className={cn(!live && "text-muted-foreground")}
+          >
+            {live ? t("common.live") : t("common.livePaused")}
+          </Badge>
+          <RefreshControl
+            refreshing={refreshing}
+            updatedAt={updatedAt}
+            onRefresh={() => applyFilters(filters)}
+          />
+        </div>
+      }
+    >
       <div className="@container/main space-y-6 px-4 lg:px-6">
         <UsageFilters
           draft={draft}
@@ -288,7 +302,6 @@ export function UsageDashboard() {
         <MetricCards
           totals={totals}
           agentCount={agentCount}
-          live={live}
           loading={summaryQuery.isLoading}
           unavailable={summaryQuery.isError}
         />
@@ -318,13 +331,6 @@ export function UsageDashboard() {
               setEventsPage(0);
             },
           }}
-          action={
-            <RefreshControl
-              refreshing={refreshing}
-              updatedAt={updatedAt}
-              onRefresh={() => applyFilters(filters)}
-            />
-          }
         />
       </div>
     </BaseLayout>
@@ -445,73 +451,74 @@ function UsageFilters({ draft, onDraftChange, onApply, onReset }: UsageFiltersPr
   );
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t("dashboard.filters.title")}</CardTitle>
-        <CardDescription>{t("dashboard.filters.description")}</CardDescription>
-        <CardAction className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={onReset}>
+      <CardContent className="flex flex-col gap-4 xl:flex-row xl:items-end">
+        <div
+          className="dashboard-filter-grid grid min-w-0 flex-1 gap-4"
+          data-testid="usage-filters-grid"
+          data-time-range={draft.time.preset}
+        >
+          <TimeRangeField
+            value={draft.time}
+            onChange={(time) => update("time", time)}
+          />
+          <Field label={t("common.agent")}>
+            <MultiSelectFilter
+              label={t("common.agent")}
+              options={agentOptions}
+              value={draft.agentNames}
+              onChange={(agentNames) => update("agentNames", agentNames)}
+            />
+          </Field>
+          <Field label={t("common.provider")}>
+            <MultiSelectFilter
+              label={t("common.provider")}
+              options={providerOptions}
+              value={draft.providers}
+              onChange={(providers) => update("providers", providers)}
+            />
+          </Field>
+          <Field label={t("common.model")}>
+            <MultiSelectFilter
+              label={t("common.model")}
+              options={modelOptions}
+              value={draft.models}
+              mono
+              onChange={(models) => update("models", models)}
+            />
+          </Field>
+          <Field label={t("common.session")}>
+            <SessionPicker
+              value={draft.sessionIds}
+              scope={pickerScope}
+              onChange={(sessionIds) => update("sessionIds", sessionIds)}
+            />
+          </Field>
+          <Field label={t("common.event")}>
+            <Select
+              value={draft.eventType}
+              onValueChange={(value) => update("eventType", value)}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("common.all")}</SelectItem>
+                <SelectItem value="request">{t("common.request")}</SelectItem>
+                <SelectItem value="response">{t("common.response")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+        <div className="flex shrink-0 justify-end gap-2">
+          <Button variant="outline" onClick={onReset}>
             <RotateCcw className="size-4" />
             {t("common.reset")}
           </Button>
-          <Button size="sm" onClick={onApply}>
+          <Button onClick={onApply}>
             <Search className="size-4" />
             {t("common.apply")}
           </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent
-        className="dashboard-filter-grid grid gap-4"
-        data-testid="usage-filters-grid"
-        data-time-range={draft.time.preset}
-      >
-        <TimeRangeField value={draft.time} onChange={(time) => update("time", time)} />
-        <Field label={t("common.agent")}>
-          <MultiSelectFilter
-            label={t("common.agent")}
-            options={agentOptions}
-            value={draft.agentNames}
-            onChange={(agentNames) => update("agentNames", agentNames)}
-          />
-        </Field>
-        <Field label={t("common.provider")}>
-          <MultiSelectFilter
-            label={t("common.provider")}
-            options={providerOptions}
-            value={draft.providers}
-            onChange={(providers) => update("providers", providers)}
-          />
-        </Field>
-        <Field label={t("common.model")}>
-          <MultiSelectFilter
-            label={t("common.model")}
-            options={modelOptions}
-            value={draft.models}
-            mono
-            onChange={(models) => update("models", models)}
-          />
-        </Field>
-        <Field label={t("common.session")}>
-          <SessionPicker
-            value={draft.sessionIds}
-            scope={pickerScope}
-            onChange={(sessionIds) => update("sessionIds", sessionIds)}
-          />
-        </Field>
-        <Field label={t("common.event")}>
-          <Select
-            value={draft.eventType}
-            onValueChange={(value) => update("eventType", value)}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("common.all")}</SelectItem>
-              <SelectItem value="request">{t("common.request")}</SelectItem>
-              <SelectItem value="response">{t("common.response")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
+        </div>
       </CardContent>
     </Card>
   );
@@ -691,14 +698,11 @@ function TokenTooltipRow({
 function MetricCards({
   totals,
   agentCount,
-  live,
   loading,
   unavailable,
 }: {
   totals: UsageTotals;
   agentCount: number;
-  /** Whether the numbers are updating on their own right now. */
-  live: boolean;
   loading: boolean;
   /** The summary failed, so there are no numbers to show. */
   unavailable: boolean;
@@ -708,21 +712,17 @@ function MetricCards({
     {
       label: t("dashboard.metric.totalTokens"),
       value: totals.totalTokens,
-      icon: Database,
       detail: <TokenBreakdown totals={totals} />,
+      // Room for the breakdown's labels.
+      wide: true,
     },
     {
       label: t("dashboard.metric.sessions"),
       value: totals.sessions,
-      icon: Activity,
-      detail: t("dashboard.metric.turnsObserved", {
-        count: formatNumber(totals.turns),
-      }),
     },
     {
       label: t("dashboard.metric.requests"),
       value: totals.requests,
-      icon: MessageSquare,
       detail: t("dashboard.metric.responses", {
         count: formatNumber(totals.responses),
       }),
@@ -730,30 +730,21 @@ function MetricCards({
     {
       label: t("dashboard.metric.agents"),
       value: agentCount,
-      icon: Bot,
-      detail: t("dashboard.metric.uniqueAgents"),
     },
   ];
 
   return (
-    <div className="*:data-[slot=card]:from-ring/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="*:data-[slot=card]:from-ring/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
       {cards.map((card) => (
-        <Card key={card.label} className="@container/card">
+        <Card
+          key={card.label}
+          className={cn("@container/card", card.wide && "xl:col-span-2")}
+        >
           <CardHeader>
             <CardDescription>{card.label}</CardDescription>
             <CardTitle className="text-2xl font-semibold tabular-nums @[300px]/card:text-3xl">
               {unavailable ? "—" : loading ? "..." : formatNumber(card.value)}
             </CardTitle>
-            <CardAction>
-              <Badge
-                variant="outline"
-                data-live={live}
-                className={cn(!live && "text-muted-foreground")}
-              >
-                <card.icon className="size-3.5" />
-                {live ? t("common.live") : t("common.livePaused")}
-              </Badge>
-            </CardAction>
           </CardHeader>
           <CardContent className="text-muted-foreground text-sm">
             {unavailable ? t("dashboard.sectionUnavailable") : card.detail}
@@ -818,7 +809,6 @@ const TokenChart = React.memo(function TokenChart({
     <Card className="@container/card">
       <CardHeader className="gap-3">
         <CardTitle>{t("dashboard.tokenChart.title")}</CardTitle>
-        <CardDescription>{t("dashboard.tokenChart.description")}</CardDescription>
         <CardAction className="row-start-3 col-start-1 mt-2 justify-self-start @lg/card-header:row-span-2 @lg/card-header:row-start-1 @lg/card-header:col-start-2 @lg/card-header:mt-0 @lg/card-header:justify-self-end">
           <ToggleGroup
             type="single"
@@ -990,14 +980,11 @@ export function RawEventsTable({
   events,
   loading,
   error,
-  action,
   pagination: serverPagination,
 }: {
   events: UsageEventListItem[];
   loading: boolean;
   error: Error | null;
-  /** Controls shown at the top right of the card, such as refresh. */
-  action?: React.ReactNode;
   /** Backend paging; without it the given events are paged locally. */
   pagination?: ServerPagination;
 }) {
@@ -1018,8 +1005,6 @@ export function RawEventsTable({
     <Card>
       <CardHeader>
         <CardTitle>{t("dashboard.recent.title")}</CardTitle>
-        <CardDescription>{t("dashboard.recent.description")}</CardDescription>
-        {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
       <CardContent>
         {error ? (
@@ -1226,7 +1211,6 @@ function useTablePagination<T>(rows: T[]): TablePaginationState<T> {
 
 interface UsageTotals {
   sessions: number;
-  turns: number;
   requests: number;
   responses: number;
   /** Input that was neither read from nor written to a cache. */
@@ -1257,7 +1241,6 @@ function summarizeRows(rows: SummaryRow[]): UsageTotals {
   return rows.reduce<UsageTotals>(
     (totals, row) => ({
       sessions: totals.sessions + row.sessions,
-      turns: totals.turns + row.turns,
       requests: totals.requests + row.requests,
       responses: totals.responses + row.responses,
       inputTokens: totals.inputTokens + row.input_tokens,
@@ -1268,7 +1251,6 @@ function summarizeRows(rows: SummaryRow[]): UsageTotals {
     }),
     {
       sessions: 0,
-      turns: 0,
       requests: 0,
       responses: 0,
       inputTokens: 0,

@@ -110,7 +110,7 @@ export default function SessionsPage() {
   };
 
   return (
-    <BaseLayout title={t("sessions.title")} description={t("sessions.description")}>
+    <BaseLayout title={t("sessions.title")}>
       <div className="@container/main space-y-6 px-4 lg:px-6">
         <SessionSearchForm
           draft={draft}

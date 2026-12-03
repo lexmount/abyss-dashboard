@@ -36,7 +36,18 @@ vi.mock("@/api/usage", async (importOriginal) => {
 });
 
 vi.mock("@/components/layouts/base-layout", () => ({
-  BaseLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
+  BaseLayout: ({
+    children,
+    headerAction,
+  }: {
+    children: ReactNode;
+    headerAction?: ReactNode;
+  }) => (
+    <>
+      {headerAction}
+      {children}
+    </>
+  ),
 }));
 
 describe("RawEventsTable", () => {
@@ -319,7 +330,7 @@ describe("UsageDashboard", () => {
       );
       await screen.findByText("Page 1 of 3");
       await waitFor(() => expect(fetchDailyTokenUsageMock).toHaveBeenCalledTimes(1));
-      expect(screen.getAllByText("Live")).toHaveLength(4);
+      expect(screen.getByText("Live")).toBeInTheDocument();
       await userEvent
         .setup({ advanceTimers: vi.advanceTimersByTime })
         .click(screen.getByRole("button", { name: "Go to next page" }));
@@ -342,7 +353,7 @@ describe("UsageDashboard", () => {
         .spyOn(document, "visibilityState", "get")
         .mockReturnValue("hidden");
       document.dispatchEvent(new Event("visibilitychange"));
-      expect(await screen.findAllByText("Paused")).toHaveLength(4);
+      expect(await screen.findByText("Paused")).toBeInTheDocument();
       await vi.advanceTimersByTimeAsync(90_000);
       expect(cardSummaryCalls()).toBe(summaryCalls + 1);
       visibility.mockRestore();
@@ -422,7 +433,6 @@ describe("UsageDashboard", () => {
     const sessions = await screen.findByText("Sessions");
     const card = sessions.closest("[data-slot=card]");
     expect(card).toHaveTextContent("5");
-    expect(card).toHaveTextContent("11 turns observed");
   });
 
   it("applies several models and agents at once", async () => {

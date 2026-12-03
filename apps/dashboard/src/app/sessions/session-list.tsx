@@ -7,7 +7,6 @@ import {
   Card,
   CardAction,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   Table,
@@ -56,14 +55,13 @@ export function SessionList({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("sessions.list.title")}</CardTitle>
-        <CardDescription>
+        <CardTitle>
           {response
-            ? t("sessions.list.description", {
+            ? t("sessions.list.count", {
                 count: formatNumber(response.total_sessions),
               })
             : t("sessions.list.loading")}
-        </CardDescription>
+        </CardTitle>
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
       <CardContent>
