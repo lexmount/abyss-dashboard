@@ -19,7 +19,15 @@ import {
   RotateCcw,
   Search,
 } from "lucide-react";
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import {
+  type ActiveDotProps,
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Dot,
+  XAxis,
+  YAxis,
+} from "recharts";
 import {
   fetchDailyTokenUsage,
   fetchRawEvents,
@@ -543,6 +551,18 @@ const tooltipOrder = [
 
 const usageBarOrder: UsageShareKey[] = ["input", "output", "cacheRead", "cacheWrite"];
 
+/**
+ * recharts' hover dot, except where the layer is 0 that day: the layer has
+ * no area there, and its dot would sit on the edge of the layer below.
+ */
+function tokenActiveDot(props: ActiveDotProps): React.ReactNode {
+  const { dataKey, payload } = props;
+  if (typeof dataKey === "string" && payload?.[dataKey] === 0) {
+    return null;
+  }
+  return <Dot {...props} />;
+}
+
 const shareFormats = new Map<string, Intl.NumberFormat>();
 
 function formatShare(value: number, total: number, locale: string): string {
@@ -905,7 +925,9 @@ const TokenChart = React.memo(function TokenChart({
                   />
                 )}
               />
-              {/* Disjoint series stack to the daily total. */}
+              {/* Disjoint series stack to the daily total. Lower layers paint
+                  over higher ones, so an empty layer's line hides under the
+                  line it lies on. */}
               <Area
                 dataKey="output_tokens"
                 type="monotone"
@@ -913,6 +935,8 @@ const TokenChart = React.memo(function TokenChart({
                 fillOpacity={0.3}
                 stroke="var(--color-output_tokens)"
                 stackId="tokens"
+                activeDot={tokenActiveDot}
+                zIndex={104}
               />
               <Area
                 dataKey="input_tokens"
@@ -921,6 +945,8 @@ const TokenChart = React.memo(function TokenChart({
                 fillOpacity={0.3}
                 stroke="var(--color-input_tokens)"
                 stackId="tokens"
+                activeDot={tokenActiveDot}
+                zIndex={103}
               />
               <Area
                 dataKey="cache_write_tokens"
@@ -929,6 +955,8 @@ const TokenChart = React.memo(function TokenChart({
                 fillOpacity={0.3}
                 stroke="var(--color-cache_write_tokens)"
                 stackId="tokens"
+                activeDot={tokenActiveDot}
+                zIndex={102}
               />
               <Area
                 dataKey="cache_read_tokens"
@@ -936,6 +964,8 @@ const TokenChart = React.memo(function TokenChart({
                 fill="url(#fillCachedInputTokens)"
                 stroke="var(--color-cache_read_tokens)"
                 stackId="tokens"
+                activeDot={tokenActiveDot}
+                zIndex={101}
               />
             </AreaChart>
           </ChartContainer>
