@@ -926,18 +926,28 @@ const TokenChart = React.memo(function TokenChart({
           >
             <AreaChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 8 }}>
               <defs>
-                <linearGradient id="fillCachedInputTokens" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="5%"
-                    stopColor="var(--color-cache_read_tokens)"
-                    stopOpacity={0.8}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor="var(--color-cache_read_tokens)"
-                    stopOpacity={0.1}
-                  />
-                </linearGradient>
+                {/* Every layer fades downward the same way. */}
+                {Object.keys(chartConfig).map((key) => (
+                  <linearGradient
+                    key={key}
+                    id={`token-fill-${key}`}
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop
+                      offset="5%"
+                      stopColor={`var(--color-${key})`}
+                      stopOpacity={0.8}
+                    />
+                    <stop
+                      offset="95%"
+                      stopColor={`var(--color-${key})`}
+                      stopOpacity={0.1}
+                    />
+                  </linearGradient>
+                ))}
               </defs>
               <CartesianGrid vertical={false} />
               <XAxis
@@ -988,8 +998,7 @@ const TokenChart = React.memo(function TokenChart({
               <Area
                 dataKey="output_tokens"
                 type="monotone"
-                fill="var(--color-output_tokens)"
-                fillOpacity={0.3}
+                fill="url(#token-fill-output_tokens)"
                 stroke="var(--color-output_tokens)"
                 stackId="tokens"
                 activeDot={tokenActiveDot}
@@ -998,8 +1007,7 @@ const TokenChart = React.memo(function TokenChart({
               <Area
                 dataKey="input_tokens"
                 type="monotone"
-                fill="var(--color-input_tokens)"
-                fillOpacity={0.3}
+                fill="url(#token-fill-input_tokens)"
                 stroke="var(--color-input_tokens)"
                 stackId="tokens"
                 activeDot={tokenActiveDot}
@@ -1008,8 +1016,7 @@ const TokenChart = React.memo(function TokenChart({
               <Area
                 dataKey="cache_write_tokens"
                 type="monotone"
-                fill="var(--color-cache_write_tokens)"
-                fillOpacity={0.3}
+                fill="url(#token-fill-cache_write_tokens)"
                 stroke="var(--color-cache_write_tokens)"
                 stackId="tokens"
                 activeDot={tokenActiveDot}
@@ -1018,7 +1025,7 @@ const TokenChart = React.memo(function TokenChart({
               <Area
                 dataKey="cache_read_tokens"
                 type="monotone"
-                fill="url(#fillCachedInputTokens)"
+                fill="url(#token-fill-cache_read_tokens)"
                 stroke="var(--color-cache_read_tokens)"
                 stackId="tokens"
                 activeDot={tokenActiveDot}
