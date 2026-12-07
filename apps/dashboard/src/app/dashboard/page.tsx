@@ -591,7 +591,40 @@ function tokenActiveDot(props: ActiveDotProps): React.ReactNode {
   if (typeof dataKey === "string" && payload?.[dataKey] === 0) {
     return null;
   }
-  return <Dot {...props} />;
+  // recharts fills the dot with the line's paint, which is a gradient.
+  return <Dot {...props} fill={`var(--color-${String(dataKey)})`} />;
+}
+
+/** The chart's token layers, from the bottom of the stack up. */
+const tokenStack = [
+  "output_tokens",
+  "input_tokens",
+  "cache_write_tokens",
+  "cache_read_tokens",
+] as const;
+
+type TokenLayerKey = (typeof tokenStack)[number];
+
+/**
+ * Stops of a gradient across a layer's line that hides it between two days
+ * the layer is 0 on both while a layer below is not: it has no area there,
+ * and its line would lie on that layer's. Where the whole stack up to it is
+ * 0, the lines all lie on 0 and the top one shows. The line runs from the
+ * first day to the last, so day i is at i / (days - 1) of its width.
+ */
+function tokenLineStops(rows: readonly ChartRow[], key: TokenLayerKey) {
+  const below = tokenStack.slice(0, tokenStack.indexOf(key));
+  return rows.slice(1).flatMap((row, index) => {
+    const ends = [rows[index]!, row];
+    const hidden =
+      ends.every((end) => end[key] === 0) &&
+      ends.some((end) => below.some((layer) => end[layer] !== 0));
+    const opacity = hidden ? 0 : 1;
+    return [
+      { offset: index / (rows.length - 1), opacity },
+      { offset: (index + 1) / (rows.length - 1), opacity },
+    ];
+  });
 }
 
 const shareFormats = new Map<string, Intl.NumberFormat>();
@@ -927,26 +960,43 @@ const TokenChart = React.memo(function TokenChart({
             <AreaChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 8 }}>
               <defs>
                 {/* Every layer fades downward the same way. */}
-                {Object.keys(chartConfig).map((key) => (
-                  <linearGradient
-                    key={key}
-                    id={`token-fill-${key}`}
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop
-                      offset="5%"
-                      stopColor={`var(--color-${key})`}
-                      stopOpacity={0.8}
-                    />
-                    <stop
-                      offset="95%"
-                      stopColor={`var(--color-${key})`}
-                      stopOpacity={0.1}
-                    />
-                  </linearGradient>
+                {tokenStack.map((key) => (
+                  <React.Fragment key={key}>
+                    <linearGradient
+                      id={`token-fill-${key}`}
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="5%"
+                        stopColor={`var(--color-${key})`}
+                        stopOpacity={0.8}
+                      />
+                      <stop
+                        offset="95%"
+                        stopColor={`var(--color-${key})`}
+                        stopOpacity={0.1}
+                      />
+                    </linearGradient>
+                    <linearGradient
+                      id={`token-line-${key}`}
+                      x1="0"
+                      y1="0"
+                      x2="1"
+                      y2="0"
+                    >
+                      {tokenLineStops(rows, key).map((stop, index) => (
+                        <stop
+                          key={index}
+                          offset={stop.offset}
+                          stopColor={`var(--color-${key})`}
+                          stopOpacity={stop.opacity}
+                        />
+                      ))}
+                    </linearGradient>
+                  </React.Fragment>
                 ))}
               </defs>
               <CartesianGrid vertical={false} />
@@ -982,7 +1032,7 @@ const TokenChart = React.memo(function TokenChart({
                     formatter={(value, name, item) => (
                       <TokenTooltipRow
                         label={chartConfig[name as keyof typeof chartConfig]?.label}
-                        color={item.color}
+                        color={chartConfig[name as keyof typeof chartConfig]?.color}
                         value={Number(value)}
                         total={Number(
                           (item.payload as ChartRow | undefined)?.total_tokens ?? 0,
@@ -992,45 +1042,20 @@ const TokenChart = React.memo(function TokenChart({
                   />
                 )}
               />
-              {/* Disjoint series stack to the daily total. Lower layers paint
-                  over higher ones, so an empty layer's line hides under the
-                  line it lies on. */}
-              <Area
-                dataKey="output_tokens"
-                type="monotone"
-                fill="url(#token-fill-output_tokens)"
-                stroke="var(--color-output_tokens)"
-                stackId="tokens"
-                activeDot={tokenActiveDot}
-                zIndex={104}
-              />
-              <Area
-                dataKey="input_tokens"
-                type="monotone"
-                fill="url(#token-fill-input_tokens)"
-                stroke="var(--color-input_tokens)"
-                stackId="tokens"
-                activeDot={tokenActiveDot}
-                zIndex={103}
-              />
-              <Area
-                dataKey="cache_write_tokens"
-                type="monotone"
-                fill="url(#token-fill-cache_write_tokens)"
-                stroke="var(--color-cache_write_tokens)"
-                stackId="tokens"
-                activeDot={tokenActiveDot}
-                zIndex={102}
-              />
-              <Area
-                dataKey="cache_read_tokens"
-                type="monotone"
-                fill="url(#token-fill-cache_read_tokens)"
-                stroke="var(--color-cache_read_tokens)"
-                stackId="tokens"
-                activeDot={tokenActiveDot}
-                zIndex={101}
-              />
+              {/* Disjoint series stack to the daily total, each layer painting
+                  over the one below. A layer's line is hidden where it is 0
+                  on a layer below. */}
+              {tokenStack.map((key) => (
+                <Area
+                  key={key}
+                  dataKey={key}
+                  type="monotone"
+                  fill={`url(#token-fill-${key})`}
+                  stroke={`url(#token-line-${key})`}
+                  stackId="tokens"
+                  activeDot={tokenActiveDot}
+                />
+              ))}
             </AreaChart>
           </ChartContainer>
         )}
