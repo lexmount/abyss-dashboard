@@ -86,6 +86,8 @@ export interface SessionStreamsViewProps extends ExchangeCardContext {
   onSelectSegment: (head: string) => void;
   /** The event open in the inspector, highlighted in the list. */
   selectedEventId?: string | null;
+  /** The entry the inspector opened that event at, highlighted in its card. */
+  selectedEntryIndex?: number | null;
   /** Stable event anchor to highlight and scroll to after its cards load. */
   anchoredEventId?: string | null;
   /** Exchange fallback for an event grouped with another event on the same side. */
@@ -111,6 +113,7 @@ export function SessionStreamsView({
   exchanges,
   onSelectSegment,
   selectedEventId = null,
+  selectedEntryIndex = null,
   anchoredEventId = null,
   anchoredExchangeId = null,
   search = noSearch,
@@ -196,6 +199,7 @@ export function SessionStreamsView({
                 head={head}
                 state={state}
                 selectedEventId={selectedEventId}
+                selectedEntryIndex={selectedEntryIndex}
                 anchoredEventId={anchoredEventId}
                 anchoredExchangeId={anchoredExchangeId}
                 search={search}
@@ -204,8 +208,9 @@ export function SessionStreamsView({
             </React.Fragment>
           ))}
           {scrolledPast ? (
-            // Takes no room: it floats at the column's lower right.
-            <div className="pointer-events-none sticky bottom-6 h-0">
+            // Takes no room: it floats at the column's lower right, over the
+            // cards' sticky headers.
+            <div className="pointer-events-none sticky bottom-6 z-20 h-0">
               <Button
                 variant="outline"
                 size="icon"
@@ -332,6 +337,7 @@ function SegmentCards({
   head,
   state,
   selectedEventId,
+  selectedEntryIndex,
   anchoredEventId,
   anchoredExchangeId,
   search,
@@ -340,6 +346,7 @@ function SegmentCards({
   head: string;
   state: SegmentExchangesState;
   selectedEventId: string | null;
+  selectedEntryIndex: number | null;
   /** Stable event anchor to highlight and scroll to after its cards load. */
   anchoredEventId: string | null;
   /** Exchange fallback for an event grouped with another event on the same side. */
@@ -425,6 +432,11 @@ function SegmentCards({
                 selected={
                   eventPk !== null &&
                   eventPk === (selectedEventId ?? anchoredEventId)
+                }
+                selectedEntry={
+                  eventPk !== null && eventPk === selectedEventId
+                    ? selectedEntryIndex
+                    : null
                 }
                 query={search.query}
                 matches={

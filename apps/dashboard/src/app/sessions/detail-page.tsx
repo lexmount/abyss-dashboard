@@ -336,6 +336,9 @@ export default function SessionDetailPage() {
               anchoredEventId={eventLocation?.event_pk ?? null}
               anchoredExchangeId={eventLocation?.exchange ?? null}
               selectedEventId={inspectedEventId}
+              selectedEntryIndex={
+                focusedEntry?.eventPk === inspectedEventId ? focusedEntry.index : null
+              }
               onSelectSegment={selectSegment}
               onOpenEvent={(eventPk, entryIndex) => {
                 setFocusedEntry((last) =>
