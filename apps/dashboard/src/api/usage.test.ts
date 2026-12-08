@@ -3,6 +3,7 @@ import {
   fetchDailyTokenUsage,
   fetchRawEvents,
   fetchEventLocation,
+  fetchSessionStructure,
   fetchUsageEvent,
   fetchUsageSummary,
   searchSessions,
@@ -110,6 +111,22 @@ describe("usage API", () => {
     expect(url.searchParams.getAll("session_id")).toEqual(["session-1"]);
     expect(url.searchParams.has("llm_provider")).toBe(false);
     expect(url.searchParams.getAll("llm_model")).toEqual(["gpt-5", "claude-opus"]);
+  });
+
+  it("fetches the header, segments, and turns through the session structure route", async () => {
+    const response = { session_pk: "session/1", header: {}, segments: [], turns: [] };
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      void input;
+      return Promise.resolve(jsonResponse(response));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchSessionStructure("session/1")).resolves.toEqual(response);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(requestUrl(fetchMock.mock.calls[0]?.[0]).pathname).toBe(
+      "/api/v1/agent-usage/sessions/session%2F1/structure",
+    );
   });
 
   it("resolves a stable event link and requests its raw event by primary key", async () => {

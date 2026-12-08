@@ -10,9 +10,8 @@ import type {
   SegmentExchange,
   SegmentResponse,
   SessionHeaderResponse,
-  SessionStreamsResponse,
+  SessionStructureResponse,
   SessionTextSearchResponse,
-  SessionTurnsResponse,
   UsageEvent,
 } from "@/api/usage";
 import { I18nProvider } from "@/contexts/i18n-context";
@@ -20,10 +19,8 @@ import SessionDetailPage from "./detail-page";
 
 const mocks = vi.hoisted(() => ({
   fetchEventLocation: vi.fn(),
-  fetchSessionHeader: vi.fn(),
-  fetchSessionStreams: vi.fn(),
   fetchSessionSegment: vi.fn(),
-  fetchSessionTurns: vi.fn(),
+  fetchSessionStructure: vi.fn(),
   fetchEventConversation: vi.fn(),
   fetchUsageEvent: vi.fn(),
   searchWithinSession: vi.fn(),
@@ -112,9 +109,7 @@ describe("SessionDetailPage search", () => {
         turn: 1,
       }),
     );
-    mocks.fetchSessionHeader.mockResolvedValue(header());
-    mocks.fetchSessionStreams.mockResolvedValue(streams());
-    mocks.fetchSessionTurns.mockResolvedValue(turns());
+    mocks.fetchSessionStructure.mockResolvedValue(structure());
     mocks.fetchSessionSegment.mockImplementation((_session: string, head: string) =>
       Promise.resolve(segment(head)),
     );
@@ -207,7 +202,11 @@ describe("SessionDetailPage search", () => {
   });
 
   it("opens a search carried over on its event's segment, without inspecting it", async () => {
-    mocks.fetchSessionHeader.mockResolvedValue({ ...header(), title: null });
+    const initial = structure();
+    mocks.fetchSessionStructure.mockResolvedValue({
+      ...initial,
+      header: { ...initial.header, title: null },
+    });
     renderPage("/sessions/s-1?event=r2&q=timeout");
 
     expect(
@@ -296,8 +295,15 @@ describe("SessionDetailPage search", () => {
   });
 
   it("shows one row per turn, its side requests folded under its main line", async () => {
-    renderPage("/sessions/s-1?segment=a");
+    renderPage("/sessions/s-1");
     const timeline = await screen.findByRole("listbox", { name: "Turn timeline" });
+    expect(mocks.fetchSessionStructure).toHaveBeenCalledExactlyOnceWith("s-1");
+    await waitFor(() =>
+      expect(mocks.fetchSessionSegment).toHaveBeenCalledExactlyOnceWith("s-1", "a", {
+        entries: "0-2",
+        textPreview: 2400,
+      }),
+    );
     // Both segments are in the session's one turn.
     expect(within(timeline).getAllByRole("option")).toHaveLength(1);
     expect(within(timeline).getByText("Turn 1")).toBeInTheDocument();
@@ -329,24 +335,27 @@ describe("SessionDetailPage subagents", () => {
   beforeEach(() => {
     window.localStorage.setItem("abyss-ui-language", "en");
     vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
-    mocks.fetchSessionHeader.mockResolvedValue(header());
-    const main = streams().segments;
-    mocks.fetchSessionStreams.mockResolvedValue({
-      session_pk: "s-1",
+    const initial = structure();
+    const [main, side] = initial.segments;
+    const [turn] = initial.turns;
+    mocks.fetchSessionStructure.mockResolvedValue({
+      ...initial,
+      header: {
+        ...initial.header,
+        event_count: 6,
+        exchange_count: 3,
+        segment_count: 3,
+      },
       segments: [
-        main[0],
-        main[1],
+        main,
+        side,
         {
-          ...main[0],
+          ...main,
           head: "c",
           start: "2026-10-20T01:02:00Z",
           subagent_id: "agent-7",
         },
       ],
-    } satisfies SessionStreamsResponse);
-    const [turn] = turns().turns;
-    mocks.fetchSessionTurns.mockResolvedValue({
-      session_pk: "s-1",
       turns: [
         {
           ...turn,
@@ -364,7 +373,7 @@ describe("SessionDetailPage subagents", () => {
           ],
         },
       ],
-    } satisfies SessionTurnsResponse);
+    } satisfies SessionStructureResponse);
     mocks.fetchSessionSegment.mockImplementation((_session: string, head: string) => {
       const response = segment(head === "c" ? "a" : head);
       const [exchange] = response.exchanges;
@@ -529,7 +538,8 @@ function header(): SessionHeaderResponse {
   };
 }
 
-function streams(): SessionStreamsResponse {
+/** The one turn: segment a is its main line, b a side request of it. */
+function structure(): SessionStructureResponse {
   const base = {
     start: "2026-10-20T01:00:00Z",
     end: "2026-10-20T01:01:00Z",
@@ -542,17 +552,11 @@ function streams(): SessionStreamsResponse {
   };
   return {
     session_pk: "s-1",
+    header: header(),
     segments: [
       { ...base, head: "a", kind: "root", parent: null, forked_from: null },
       { ...base, head: "b", kind: "branch", parent: "a", forked_from: "a" },
     ],
-  };
-}
-
-/** The one turn: segment a is its main line, b a side request of it. */
-function turns(): SessionTurnsResponse {
-  return {
-    session_pk: "s-1",
     turns: [
       {
         turn: 1,
