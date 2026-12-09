@@ -225,8 +225,8 @@ describe("SessionDetailPage search", () => {
     );
     expect(mocks.fetchUsageEvent).not.toHaveBeenCalled();
   });
-  it("locates an event without a search and keeps its stable URL", async () => {
-    renderPage("/sessions/s-1?event=s2");
+  it("locates an event against the canonical session ID and keeps its stable URL", async () => {
+    renderPage("/sessions/S-1?event=s2");
 
     await waitFor(() =>
       expect(document.querySelector('article[data-event-id="s2"]')).toHaveAttribute(
@@ -264,6 +264,10 @@ describe("SessionDetailPage search", () => {
       ),
     );
     expect(screen.getByTestId("location")).toHaveTextContent("event=r2");
+    expect(mocks.fetchSessionSegment).toHaveBeenCalledExactlyOnceWith("s-1", "b", {
+      entries: "0-2",
+      textPreview: 2400,
+    });
   });
 
   it("keeps event location usable when the carried search has no matching hits", async () => {
@@ -294,27 +298,44 @@ describe("SessionDetailPage search", () => {
     expect(screen.getByTestId("location")).not.toHaveTextContent("event=");
   });
 
-  it("shows one row per turn, its side requests folded under its main line", async () => {
-    renderPage("/sessions/s-1");
-    const timeline = await screen.findByRole("listbox", { name: "Turn timeline" });
-    expect(mocks.fetchSessionStructure).toHaveBeenCalledExactlyOnceWith("s-1");
+  it("starts loading an explicit segment while the structure is pending", async () => {
+    mocks.fetchSessionStructure.mockReturnValue(new Promise(() => undefined));
+    renderPage("/sessions/s-1?segment=b");
+
     await waitFor(() =>
-      expect(mocks.fetchSessionSegment).toHaveBeenCalledExactlyOnceWith("s-1", "a", {
+      expect(mocks.fetchSessionSegment).toHaveBeenCalledExactlyOnceWith("s-1", "b", {
         entries: "0-2",
         textPreview: 2400,
       }),
     );
-    // Both segments are in the session's one turn.
-    expect(within(timeline).getAllByRole("option")).toHaveLength(1);
-    expect(within(timeline).getByText("Turn 1")).toBeInTheDocument();
-    expect(screen.getByText("1 turns")).toBeInTheDocument();
-    expect(within(timeline).getByText("Main line")).toBeInTheDocument();
-    expect(timeline.querySelector('[data-side="b"]')).toBeNull();
-    await userEvent.click(
-      within(timeline).getByRole("button", { name: /Side requests/ }),
-    );
-    expect(timeline.querySelector('[data-side="b"]')).toBeInTheDocument();
   });
+
+  it.each(["/sessions/s-1", "/sessions/s-1?segment=&event=&inspect="])(
+    "shows one row per turn with its side requests folded on %s",
+    async (path) => {
+      renderPage(path);
+      const timeline = await screen.findByRole("listbox", { name: "Turn timeline" });
+      expect(mocks.fetchSessionStructure).toHaveBeenCalledExactlyOnceWith("s-1");
+      await waitFor(() =>
+        expect(mocks.fetchSessionSegment).toHaveBeenCalledExactlyOnceWith("s-1", "a", {
+          entries: "0-2",
+          textPreview: 2400,
+        }),
+      );
+      expect(mocks.fetchEventLocation).not.toHaveBeenCalled();
+      expect(mocks.fetchUsageEvent).not.toHaveBeenCalled();
+      // Both segments are in the session's one turn.
+      expect(within(timeline).getAllByRole("option")).toHaveLength(1);
+      expect(within(timeline).getByText("Turn 1")).toBeInTheDocument();
+      expect(screen.getByText("1 turns")).toBeInTheDocument();
+      expect(within(timeline).getByText("Main line")).toBeInTheDocument();
+      expect(timeline.querySelector('[data-side="b"]')).toBeNull();
+      await userEvent.click(
+        within(timeline).getByRole("button", { name: /Side requests/ }),
+      );
+      expect(timeline.querySelector('[data-side="b"]')).toBeInTheDocument();
+    },
+  );
 
   it("opens an inspector without changing the event anchor", async () => {
     renderPage("/sessions/s-1?event=s2");
