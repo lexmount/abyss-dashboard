@@ -206,6 +206,26 @@ describe("SessionDetailPage search", () => {
     expect(screen.getByTestId("location")).toHaveTextContent("segment=a");
   });
 
+  it("keeps an open inspector on the occurrence being viewed as the search steps", async () => {
+    renderPage("/sessions/s-1?q=timeout&inspect=r1");
+    const matchNumber = await screen.findByRole("textbox", {
+      name: "Go to match number",
+    });
+    expect(matchNumber).toHaveValue("1");
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: "Next match (Enter)" }));
+    expect(matchNumber).toHaveValue("2");
+    expect(screen.getByTestId("location")).toHaveTextContent("inspect=r1");
+
+    // The next one is in another event, which the inspector opens.
+    await user.click(screen.getByRole("button", { name: "Next match (Enter)" }));
+    expect(matchNumber).toHaveValue("3");
+    expect(screen.getByTestId("location")).toHaveTextContent("inspect=r2");
+    await waitFor(() => expect(mocks.fetchUsageEvent).toHaveBeenCalledWith("r2"));
+    expect(screen.getByRole("button", { name: "Close raw event" })).toBeInTheDocument();
+  });
+
   it("opens a search carried over on its event's segment, without inspecting it", async () => {
     mocks.fetchSessionHeader.mockResolvedValue({ ...header(), title: null });
     renderPage("/sessions/s-1?event=r2&q=timeout");

@@ -232,13 +232,22 @@ export default function SessionDetailPage() {
     landingEventPk: anchoredEventId,
     onQueryChange: (query) =>
       updateParams({ [querySearchParam]: query || null }, { replace: true }),
-    // Stepping or starting a new search is an explicit navigation.
+    // Stepping or starting a new search is an explicit navigation. An open
+    // inspector follows to the occurrence's event, opened at its entry.
     onReveal: (occurrence) => {
+      const following = inspectedEventId !== null;
+      if (following) {
+        setFocusedEntry((last) => ({
+          eventPk: occurrence.eventPk,
+          index: occurrence.entryIndex,
+          request: (last?.request ?? 0) + 1,
+        }));
+      }
       updateParams(
         {
           [segmentSearchParam]: occurrence.segment,
           [eventSearchParam]: null,
-          [inspectSearchParam]: null,
+          [inspectSearchParam]: following ? occurrence.eventPk : null,
         },
         { replace: true },
       );
