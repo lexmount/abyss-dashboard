@@ -2,6 +2,8 @@ import { Copy } from "lucide-react";
 import * as React from "react";
 import { Badge } from "../components/badge";
 import { Button } from "../components/button";
+import type { EntryMatches, StreamOccurrence } from "../streams/search";
+import { Highlighted } from "../streams/stream-search-box";
 import { cn } from "../utils";
 import {
   AnnotatedResponse,
@@ -12,7 +14,13 @@ import {
   type Conversation,
   type ConversationEntry,
 } from "./event-content";
-import type { SessionEventInspectorLabels } from "./session-event-inspector";
+import type {
+  SessionEventInspectorLabels,
+  SessionEventSearch,
+} from "./session-event-inspector";
+
+/** One occurrence among an entry's, by field and place. */
+type EntryOccurrence = Pick<StreamOccurrence, "field" | "occurrence">;
 
 /** Characters and lines an entry shows before "show more". */
 const ENTRY_PREVIEW_CHARS = 1000;
@@ -39,12 +47,14 @@ export function ConversationPanel({
   annotations,
   conversation,
   focusEntry,
+  search,
   formatNumber,
   labels,
 }: {
   annotations?: ResponseAnnotationControls;
   conversation: Conversation;
   focusEntry: { index: number; request: number } | null;
+  search: SessionEventSearch | null;
   formatNumber: (value: number) => string;
   labels: SessionEventInspectorLabels;
 }) {
@@ -67,24 +77,46 @@ export function ConversationPanel({
         </div>
       ) : (
         <ol className="divide-y">
-          {entries.map((entry, index) => (
-            <ConversationEntryItem
-              key={index}
-              index={index}
-              annotations={entry.role === "assistant" ? annotations : undefined}
-              entry={entry}
-              instruction={index < instructions}
-              focusRequest={
-                focusEntry?.index === index ? focusEntry.request : null
-              }
-              formatNumber={formatNumber}
-              labels={labels}
-            />
-          ))}
+          {entries.map((entry, index) => {
+            const matches = search?.matches.get(index);
+            const focused = focusEntry?.index === index;
+            return (
+              <ConversationEntryItem
+                key={index}
+                index={index}
+                annotations={
+                  entry.role === "assistant" ? annotations : undefined
+                }
+                entry={entry}
+                instruction={index < instructions}
+                focusRequest={focused ? focusEntry.request : null}
+                matches={matches}
+                target={
+                  !focused
+                    ? null
+                    : search?.active?.entryIndex === index
+                      ? search.active
+                      : firstOccurrence(matches)
+                }
+                formatNumber={formatNumber}
+                labels={labels}
+              />
+            );
+          })}
         </ol>
       )}
     </div>
   );
+}
+
+/** An entry's first occurrence of the query, name before text. */
+function firstOccurrence(
+  matches: EntryMatches | undefined,
+): EntryOccurrence | null {
+  if (matches?.name.length) {
+    return { field: "name", occurrence: 0 };
+  }
+  return matches?.text.length ? { field: "text", occurrence: 0 } : null;
 }
 
 function ConversationEntryItem({
@@ -93,6 +125,8 @@ function ConversationEntryItem({
   entry,
   instruction,
   focusRequest,
+  matches,
+  target,
   formatNumber,
   labels,
 }: {
@@ -103,6 +137,10 @@ function ConversationEntryItem({
   instruction: boolean;
   /** The reader's latest choice of this entry, or null when not chosen. */
   focusRequest: number | null;
+  /** Where the session's search found the query in this entry, if anywhere. */
+  matches: EntryMatches | undefined;
+  /** The occurrence the chosen entry opens at, filled solid. */
+  target: EntryOccurrence | null;
   formatNumber: (value: number) => string;
   labels: SessionEventInspectorLabels;
 }) {
@@ -115,20 +153,36 @@ function ConversationEntryItem({
   const clipped = preview !== null && !expanded && notes.length === 0;
   const tool = entry.role === "tool_call" || entry.role === "tool_result";
   const ref = React.useRef<HTMLLIElement>(null);
-  // A chosen entry opens whole and comes to the top of the tab, which
+  // A chosen entry opens whole and comes to the top of the tab, or, with the
+  // query in it, the occurrence it opens at to the tab's middle. The tab
   // scrolls on its own; the page stays where it is.
+  const shown = React.useRef<number | null>(null);
   React.useLayoutEffect(() => {
     const item = ref.current;
-    if (focusRequest === null || !item) {
+    if (focusRequest === null || !item || shown.current === focusRequest) {
       return;
     }
-    setExpanded(true);
-    const panel = item.closest<HTMLElement>("[role=tabpanel]");
-    if (panel) {
-      panel.scrollTop +=
-        item.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+    if (!expanded) {
+      setExpanded(true);
+      return;
     }
-  }, [focusRequest]);
+    shown.current = focusRequest;
+    const panel = item.closest<HTMLElement>("[role=tabpanel]");
+    if (!panel) {
+      return;
+    }
+    const top = panel.getBoundingClientRect().top;
+    const mark = item.querySelector<HTMLElement>("[data-active-match]");
+    if (mark) {
+      const rect = mark.getBoundingClientRect();
+      panel.scrollTop +=
+        rect.top + rect.height / 2 - top - panel.clientHeight / 2;
+    } else {
+      panel.scrollTop += item.getBoundingClientRect().top - top;
+    }
+  }, [focusRequest, expanded]);
+  const activeIn = (field: EntryOccurrence["field"]) =>
+    target?.field === field ? target.occurrence : undefined;
   return (
     <li
       ref={ref}
@@ -144,7 +198,13 @@ function ConversationEntryItem({
           {entryLabel(entry.role, instruction, labels)}
         </Badge>
         {entry.name !== null ? (
-          <span className="font-medium">{entry.name}</span>
+          <span className="font-medium">
+            <Highlighted
+              text={entry.name}
+              ranges={matches?.name}
+              active={activeIn("name")}
+            />
+          </span>
         ) : null}
         {entry.callId !== null ? (
           <span className="text-muted-foreground font-mono">
@@ -161,6 +221,8 @@ function ConversationEntryItem({
               notes={notes}
               controls={annotations}
               clipped={clipped}
+              matches={matches?.text}
+              activeMatch={activeIn("text")}
             />
           ) : (
             <pre
@@ -169,7 +231,17 @@ function ConversationEntryItem({
                 tool && "bg-muted/30 rounded-md border p-2",
               )}
             >
-              {preview !== null && !expanded ? `${preview}…` : entry.text}
+              {preview !== null && !expanded ? (
+                <>
+                  <Highlighted text={preview} ranges={matches?.text} />…
+                </>
+              ) : (
+                <Highlighted
+                  text={entry.text}
+                  ranges={matches?.text}
+                  active={activeIn("text")}
+                />
+              )}
             </pre>
           )}
           {preview !== null && notes.length === 0 ? (

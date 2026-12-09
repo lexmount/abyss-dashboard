@@ -1,4 +1,6 @@
 import * as React from "react";
+import type { TextRange } from "../streams/types";
+import { Highlighted } from "../streams/stream-search-box";
 
 /** Offsets count UTF-16 code units from the beginning of the recorded entry. */
 export interface ResponseAnnotation {
@@ -29,7 +31,12 @@ function selectionIn(element: HTMLElement) {
 }
 
 /** Split at note boundaries so overlapping ranges never duplicate recorded text. */
-function markedText(text: string, notes: readonly ResponseAnnotation[]) {
+function markedText(
+  text: string,
+  notes: readonly ResponseAnnotation[],
+  matches: readonly TextRange[],
+  activeMatch: number | undefined,
+) {
   const boundaries = new Map<number, number>([
     [0, 0],
     [text.length, 0],
@@ -39,11 +46,31 @@ function markedText(text: string, notes: readonly ResponseAnnotation[]) {
     boundaries.set(start, (boundaries.get(start) ?? 0) + 1);
     boundaries.set(end, (boundaries.get(end) ?? 0) - 1);
   }
+  // The session's search hits split the text too, without opening a note.
+  for (const [start, end] of matches) {
+    if (end > text.length) continue;
+    boundaries.set(start, boundaries.get(start) ?? 0);
+    boundaries.set(end, boundaries.get(end) ?? 0);
+  }
   let active = 0;
   const points = [...boundaries.keys()].sort((left, right) => left - right);
   return points.slice(0, -1).map((start, index) => {
     active += boundaries.get(start) ?? 0;
-    const part = text.slice(start, points[index + 1]);
+    const end = points[index + 1];
+    const match = matches.findIndex(
+      ([from, to]) => from <= start && end <= to && to <= text.length,
+    );
+    const part =
+      match === -1 ? (
+        text.slice(start, end)
+      ) : (
+        <Highlighted
+          key={start}
+          text={text.slice(start, end)}
+          ranges={[[0, end - start]]}
+          active={match === activeMatch ? 0 : undefined}
+        />
+      );
     return active > 0 ? (
       <mark
         key={start}
@@ -58,18 +85,26 @@ function markedText(text: string, notes: readonly ResponseAnnotation[]) {
   });
 }
 
+const noMatches: readonly TextRange[] = [];
+
 export function AnnotatedResponse({
   text,
   index,
   notes,
   controls,
   clipped,
+  matches = noMatches,
+  activeMatch,
 }: {
   text: string;
   index: number;
   notes: readonly ResponseAnnotation[];
   controls: ResponseAnnotationControls;
   clipped: boolean;
+  /** Where the session's search found the query in the text, if anywhere. */
+  matches?: readonly TextRange[];
+  /** Index of the match being viewed among `matches`, if any. */
+  activeMatch?: number;
 }) {
   const pre = React.useRef<HTMLPreElement>(null);
   const [range, setRange] = React.useState<Pick<
@@ -87,7 +122,10 @@ export function AnnotatedResponse({
     doc.addEventListener("selectionchange", capture);
     return () => doc.removeEventListener("selectionchange", capture);
   }, []);
-  const marked = React.useMemo(() => markedText(text, notes), [text, notes]);
+  const marked = React.useMemo(
+    () => markedText(text, notes, matches, activeMatch),
+    [text, notes, matches, activeMatch],
+  );
   const open = (selection: NonNullable<typeof range>, note: string) => {
     setError("");
     setDraft({ entry_index: index, ...selection, note });

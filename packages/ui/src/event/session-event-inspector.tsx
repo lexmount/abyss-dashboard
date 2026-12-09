@@ -3,6 +3,7 @@ import type { ResponseAnnotationControls } from "./annotated-response";
 import * as React from "react";
 import { Badge } from "../components/badge";
 import { Button } from "../components/button";
+import type { EventMatches, StreamOccurrence } from "../streams/search";
 import { cn } from "../utils";
 import { ConversationPanel, CopyButton } from "./conversation-panel";
 import { conversationOf } from "./event-content";
@@ -141,6 +142,14 @@ export interface SessionEventInspectorTab {
   content: React.ReactNode;
 }
 
+/** The session's search, as far as it found the query in this event. */
+export interface SessionEventSearch {
+  /** Where the query is in the event's entries. */
+  matches: EventMatches;
+  /** The occurrence being viewed, when it is in this event. */
+  active: Pick<StreamOccurrence, "entryIndex" | "field" | "occurrence"> | null;
+}
+
 export interface SessionEventInspectorProps {
   annotations?: ResponseAnnotationControls;
   annotationStatus?: React.ReactNode;
@@ -160,6 +169,13 @@ export interface SessionEventInspectorProps {
    * time the reader chooses, so choosing the same entry again goes back to it.
    */
   focusEntry?: { index: number; request: number } | null;
+  /**
+   * While the session is searched: the content tab marks the query, and an
+   * entry opened goes to its occurrence being viewed, else to its first. The
+   * event opened with no entry chosen opens at the entry of the occurrence
+   * being viewed, else at its first entry with the query.
+   */
+  search?: SessionEventSearch | null;
   /**
    * `panel` (default) is a resizable side panel with its own header and close
    * button. `embedded` shows only the tabs, for a host that already shows the
@@ -183,7 +199,8 @@ export function SessionEventInspector({
   heading,
   extraTabs = [],
   properties,
-  focusEntry = null,
+  focusEntry: chosenEntry = null,
+  search = null,
   variant = "panel",
   onClose,
   attachmentUrl,
@@ -193,6 +210,16 @@ export function SessionEventInspector({
   className,
 }: SessionEventInspectorProps) {
   const [width, setWidth] = React.useState(INSPECTOR_DEFAULT_WIDTH_PX);
+  // Where the search would open the event, as it stood when the event opened.
+  const [searchEntry] = React.useState(() => {
+    if (chosenEntry !== null || search === null) {
+      return null;
+    }
+    const index =
+      search.active?.entryIndex ?? Math.min(...search.matches.keys());
+    return Number.isFinite(index) ? { index, request: 0 } : null;
+  });
+  const focusEntry = chosenEntry ?? searchEntry;
   // The tab chosen last stays as the panel shows other events.
   const [chosenTab, setTab] = React.useState("content");
   // Choosing an entry shows it, in the content tab.
@@ -294,6 +321,7 @@ export function SessionEventInspector({
               }
               conversation={conversation}
               focusEntry={focusEntry}
+              search={search}
               formatNumber={formatNumber}
               labels={labels}
             />

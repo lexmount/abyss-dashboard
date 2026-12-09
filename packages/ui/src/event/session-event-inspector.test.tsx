@@ -12,6 +12,7 @@ import {
   type SessionEventDetailState,
   type SessionEventHeader,
   type SessionEventInspectorLabels,
+  type SessionEventSearch,
 } from "./session-event-inspector";
 
 describe("SessionEventInspector", () => {
@@ -510,6 +511,75 @@ describe("SessionEventInspector", () => {
     expect(first).not.toHaveAttribute("data-focused");
     expect(chosen).toHaveAttribute("data-focused");
     expect(chosen).toHaveTextContent("line 59");
+  });
+
+  it("marks the session's search and opens a chosen entry at its occurrence", () => {
+    const long = Array.from({ length: 60 }, (_, line) => `line ${line}`).join(
+      "\n",
+    );
+    const event = eventWithConversation("request", {
+      entries: [
+        { role: "user", text: "line 1 and line 2" },
+        { role: "tool_result", text: long },
+      ],
+    });
+    const at = (text: string, part: string): [number, number] => {
+      const start = text.indexOf(part);
+      return [start, start + part.length];
+    };
+    const matches = new Map([
+      [0, { name: [], text: [at("line 1 and line 2", "line 2")] }],
+      [1, { name: [], text: [at(long, "line 30"), at(long, "line 50")] }],
+    ]);
+    const inspector = (
+      focusEntry: { index: number; request: number } | null,
+      active: SessionEventSearch["active"],
+    ) => (
+      <SessionEventInspector
+        detail={{ status: "ready", event }}
+        focusEntry={focusEntry}
+        search={{ matches, active }}
+        attachmentUrl={(id) => `/attachments/${id}`}
+        formatDateTime={(value) => value}
+        formatNumber={(value) => value.toString()}
+        labels={labels}
+      />
+    );
+    const viewed = () =>
+      screen.getByRole("tabpanel").querySelector("[data-active-match]");
+
+    // The chosen entry opens whole, at its first occurrence.
+    const { rerender } = render(inspector({ index: 1, request: 1 }, null));
+    expect(
+      Array.from(
+        screen.getByRole("tabpanel").querySelectorAll("mark"),
+        (mark) => mark.textContent,
+      ),
+    ).toEqual(["line 2", "line 30", "line 50"]);
+    expect(viewed()).toHaveTextContent("line 30");
+
+    // At the occurrence being viewed, when it is in the chosen entry.
+    rerender(
+      inspector(
+        { index: 1, request: 2 },
+        {
+          entryIndex: 1,
+          field: "text",
+          occurrence: 1,
+        },
+      ),
+    );
+    expect(viewed()).toHaveTextContent("line 50");
+    cleanup();
+
+    // Opened with no entry chosen, at the entry being viewed.
+    render(inspector(null, { entryIndex: 1, field: "text", occurrence: 1 }));
+    const [first, second] = within(screen.getByRole("tabpanel")).getAllByRole(
+      "listitem",
+    );
+    expect(first).not.toHaveAttribute("data-focused");
+    expect(second).toHaveAttribute("data-focused");
+    expect(viewed()).toHaveTextContent("line 50");
   });
 
   it("adds a host's tabs after the content and keeps the chosen tab across events", () => {

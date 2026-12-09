@@ -16,6 +16,7 @@ import {
   type SessionTurn,
   type ShownSegment,
   type SessionEventDetailState,
+  type SessionEventSearch,
   type SessionSearchView,
   type StreamOccurrence,
 } from "@lexmount.com/abyss-ui";
@@ -397,6 +398,7 @@ export default function SessionDetailPage() {
                     focusEntry={
                       focusedEntry?.eventPk === inspectedEventId ? focusedEntry : null
                     }
+                    search={inspectedSearch(search.view, inspectedEventId)}
                     properties={
                       <EventLocationProperties
                         location={eventQuery.data?.location}
@@ -453,6 +455,17 @@ function EventLocationProperties({
       ]}
     />
   );
+}
+
+/** The session's search as far as it found the query in the inspected event. */
+function inspectedSearch(
+  view: SessionSearchView,
+  eventPk: string,
+): SessionEventSearch | null {
+  const matches = view.matches?.get(eventPk);
+  return matches
+    ? { matches, active: view.active?.eventPk === eventPk ? view.active : null }
+    : null;
 }
 
 /**

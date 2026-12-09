@@ -134,9 +134,9 @@ export function SessionStreamsView({
     (turns[0] === undefined ? undefined : turnHead(turns[0])) ??
     segments[0]?.head ??
     null;
-  const cardsRef = React.useRef<HTMLDivElement>(null);
-  useRevealMatch(cardsRef, search.active, search.revealRequest);
   const columnRef = React.useRef<HTMLDivElement>(null);
+  // The cards' occurrence, not the inspector's beside them.
+  useRevealMatch(columnRef, search.active, search.revealRequest);
   const held = useHeldHeight(
     columnRef,
     exchanges.some(({ state }) => state.status === "loading"),
@@ -175,7 +175,6 @@ export function SessionStreamsView({
         />
       </Card>
       <div
-        ref={cardsRef}
         data-event-inspector-layout
         className="flex min-w-0 items-start gap-4"
       >
