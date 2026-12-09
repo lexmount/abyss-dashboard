@@ -1,4 +1,4 @@
-import { Copy, ImageIcon, X } from "lucide-react";
+import { Copy, X } from "lucide-react";
 import {
   AnnotatedResponse,
   type ResponseAnnotationControls,
@@ -740,31 +740,27 @@ function AttachmentsPanel({
   labels: SessionEventInspectorLabels;
 }) {
   return (
-    <div className="grid gap-3 p-3">
+    <ol className="divide-y">
       {attachments.map((attachment) => {
         const imageLabel = labels.imageLabel(attachment.position + 1);
         const source = attachmentUrl(attachment.id);
         return (
-          <div
-            key={attachment.id}
-            className="bg-muted/20 overflow-hidden rounded-md border"
-          >
-            <div className="text-muted-foreground flex items-center gap-2 border-b px-3 py-2 text-xs">
-              <ImageIcon className="size-4" />
+          <li key={attachment.id} className="grid gap-2 p-3">
+            <div className="text-muted-foreground flex gap-2 text-xs">
               <span>{imageLabel}</span>
               <span>{attachment.media_type}</span>
               <span>{formatNumber(attachment.byte_size)} B</span>
             </div>
             {attachment.content_available ? (
               <a
-                className="flex min-h-32 items-center justify-center p-3"
+                className="w-fit max-w-full"
                 href={source}
                 target="_blank"
                 rel="noreferrer"
                 aria-label={labels.openImage(imageLabel)}
               >
                 <img
-                  className="max-h-80 max-w-full rounded object-contain"
+                  className="max-h-80 max-w-full rounded-md border object-contain"
                   src={source}
                   alt={imageLabel}
                   loading="lazy"
@@ -773,14 +769,14 @@ function AttachmentsPanel({
                 />
               </a>
             ) : (
-              <div className="text-muted-foreground p-4 text-center text-xs">
+              <div className="text-muted-foreground text-xs italic">
                 {labels.imageContentHidden}
               </div>
             )}
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
 
