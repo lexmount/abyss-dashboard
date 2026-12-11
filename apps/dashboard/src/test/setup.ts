@@ -20,3 +20,13 @@ if (typeof globalThis.localStorage?.setItem !== "function") {
     value: storage,
   });
 }
+
+// jsdom has no ResizeObserver; Radix measures an open tooltip with one, and a
+// click hovers the control first, so a tooltip can open while a test clicks.
+if (typeof globalThis.ResizeObserver !== "function") {
+  globalThis.ResizeObserver = class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  };
+}

@@ -4,14 +4,7 @@ import * as React from "react";
 import type { FormEvent, ReactNode } from "react";
 import { fetchUsageSummary } from "@/api/usage";
 import { Button } from "@lexmount.com/abyss-ui";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@lexmount.com/abyss-ui";
+import { Card, CardContent } from "@lexmount.com/abyss-ui";
 import { Input } from "@lexmount.com/abyss-ui";
 import { Label } from "@lexmount.com/abyss-ui";
 import { asFilterOptions, MultiSelectFilter } from "@/components/multi-select-filter";
@@ -89,24 +82,10 @@ export function SessionSearchForm({
 
   return (
     <Card>
-      <form onSubmit={submit} className="flex flex-col gap-6">
-        <CardHeader>
-          <CardTitle>{t("sessions.search.title")}</CardTitle>
-          <CardDescription>{t("sessions.search.description")}</CardDescription>
-          <CardAction className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={onReset}>
-              <RotateCcw className="size-4" />
-              {t("common.reset")}
-            </Button>
-            <Button type="submit" size="sm" disabled={searching}>
-              <Search className="size-4" />
-              {t("sessions.search.submit")}
-            </Button>
-          </CardAction>
-        </CardHeader>
+      <form onSubmit={submit}>
         <CardContent className="space-y-4">
-          <Field label={t("sessions.search.queryLabel")}>
-            <div className="relative">
+          <div className="flex gap-2">
+            <div className="relative min-w-0 flex-1">
               <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
               <Input
                 className="session-search-query-input"
@@ -119,7 +98,15 @@ export function SessionSearchForm({
                 onChange={(event) => update("q", event.target.value)}
               />
             </div>
-          </Field>
+            <Button type="button" variant="outline" onClick={onReset}>
+              <RotateCcw className="size-4" />
+              {t("common.reset")}
+            </Button>
+            <Button type="submit" disabled={searching}>
+              <Search className="size-4" />
+              {t("sessions.search.submit")}
+            </Button>
+          </div>
 
           <div
             className="session-search-filter-grid grid gap-4"

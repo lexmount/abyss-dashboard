@@ -10,7 +10,6 @@ import {
 } from "@lexmount.com/abyss-ui";
 import {
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -20,10 +19,8 @@ import {
 } from "@lexmount.com/abyss-ui";
 
 export function NavMain({
-  label,
   items,
 }: {
-  label: string;
   items: {
     title: string;
     url: string;
@@ -46,7 +43,6 @@ export function NavMain({
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>{label}</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => (
           <Collapsible

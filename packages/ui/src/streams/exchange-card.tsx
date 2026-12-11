@@ -49,6 +49,8 @@ export interface ExchangeCardProps extends ExchangeCardContext {
   exchange: SegmentExchange;
   /** The card's event is open in the inspector, or anchored. */
   selected: boolean;
+  /** The entry the inspector opened the card's event at, or null. */
+  selectedEntry?: number | null;
   /** The session's search, or empty. */
   query: string;
   /** Where the search found the query in the card's event, if anywhere. */
@@ -71,6 +73,7 @@ export const ExchangeCard = React.memo(function ExchangeCard({
   side,
   exchange,
   selected,
+  selectedEntry = null,
   query,
   matches,
   activeMatch,
@@ -142,10 +145,7 @@ export const ExchangeCard = React.memo(function ExchangeCard({
       data-event-id={eventPk ?? undefined}
       data-side={side}
       data-selected={selected || undefined}
-      className={cn(
-        "bg-card overflow-clip rounded-xl border shadow-xs",
-        selected && "ring-ring/60 ring-2",
-      )}
+      className="bg-card overflow-clip rounded-xl border shadow-xs"
     >
       <CardHeader
         side={side}
@@ -171,7 +171,7 @@ export const ExchangeCard = React.memo(function ExchangeCard({
             <EntryList
               preview={shown}
               newFrom={request ? exchange.new_from : null}
-              selected={selected}
+              selectedEntry={selectedEntry}
               whole={whole}
               query={query}
               matches={matches}
@@ -337,7 +337,10 @@ function CardHeader({
       {readOnly ? (
         <div
           data-card-header=""
-          className="bg-muted/40 flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-left text-xs"
+          className={cn(
+            "flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-left text-xs",
+            selected ? "bg-ring/10" : "bg-muted/40",
+          )}
         >
           {content}
         </div>
@@ -348,7 +351,12 @@ function CardHeader({
           aria-pressed={selected}
           disabled={onOpen === null}
           onClick={onOpen ?? undefined}
-          className="bg-muted/40 hover:bg-muted/70 focus-visible:ring-ring disabled:hover:bg-muted/40 flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset"
+          className={cn(
+            "focus-visible:ring-ring flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-3 text-left text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset",
+            selected
+              ? "bg-ring/10"
+              : "bg-muted/40 hover:bg-muted/70 disabled:hover:bg-muted/40",
+          )}
         >
           {content}
         </button>
@@ -382,7 +390,7 @@ function Incomplete({
 function EntryList({
   preview,
   newFrom,
-  selected,
+  selectedEntry,
   whole,
   query,
   matches,
@@ -394,7 +402,8 @@ function EntryList({
   preview: ConversationPreview;
   /** Index where the request's new part begins, or null. */
   newFrom: number | null;
-  selected: boolean;
+  /** The entry the inspector opened the event at, or null. */
+  selectedEntry: number | null;
   /** How to load what the preview leaves out, or null when it cannot be. */
   whole: WholeText | null;
   query: string;
@@ -435,7 +444,7 @@ function EntryList({
           entry={entry}
           matches={matches?.get(index)}
           active={activeMatch?.entryIndex === index ? activeMatch : null}
-          selected={selected}
+          selected={selectedEntry === index}
           onSelect={onSelect}
           formatNumber={formatNumber}
           labels={labels}
@@ -643,7 +652,7 @@ const EntryBlock = React.memo(function EntryBlock({
   matches: EntryMatches | undefined;
   /** The occurrence being viewed, when it is in this entry. */
   active: Pick<StreamOccurrence, "field" | "occurrence"> | null;
-  /** The entry's event is open in the inspector. */
+  /** The inspector opened the entry's event at this entry. */
   selected: boolean;
   /** Opens the entry's event at an entry, or null when it cannot be opened. */
   onSelect: ((entryIndex: number) => void) | null;
@@ -705,8 +714,8 @@ const EntryBlock = React.memo(function EntryBlock({
       {...selectable}
       className={cn(
         "data-[flash]:animate-jump-flash flex min-w-0 items-center gap-2 px-3 py-1.5 text-xs transition-colors outline-none",
-        clickable && "hover:bg-muted/40 cursor-pointer",
-        active && "ring-ring ring-2 ring-inset",
+        active || selected ? "bg-ring/10" : clickable && "hover:bg-muted/40",
+        clickable && "cursor-pointer",
       )}
     >
       <RoleTag role={entry.role} label={entryLabel(entry.role, labels)} />

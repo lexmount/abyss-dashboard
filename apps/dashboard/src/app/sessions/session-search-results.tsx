@@ -39,9 +39,6 @@ export function SessionSearchResults({
         <CardContent className="text-muted-foreground flex flex-col items-center gap-3 py-12 text-center">
           <Search className="size-8" />
           <div className="font-medium">{t("sessions.search.emptyTitle")}</div>
-          <div className="max-w-xl text-sm">
-            {t("sessions.search.emptyDescription")}
-          </div>
           {response.page > 1 ? (
             <Button
               type="button"
@@ -59,14 +56,11 @@ export function SessionSearchResults({
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="font-semibold">{t("sessions.search.resultsTitle")}</h2>
-          <p className="text-muted-foreground text-sm">
-            {t("sessions.search.resultCount", {
-              count: formatNumber(response.total_sessions),
-            })}
-          </p>
-        </div>
+        <h2 className="font-semibold">
+          {t("sessions.search.resultCount", {
+            count: formatNumber(response.total_sessions),
+          })}
+        </h2>
         <div className="flex items-center gap-4">
           <div className="text-muted-foreground text-sm">
             {t("sessions.search.page", { page: formatNumber(response.page) })}

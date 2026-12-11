@@ -11,16 +11,18 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { RotateCcw, Search } from "lucide-react";
 import {
-  Activity,
-  Bot,
-  Database,
-  MessageSquare,
-  RotateCcw,
-  Search,
-} from "lucide-react";
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+  type ActiveDotProps,
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Dot,
+  XAxis,
+  YAxis,
+} from "recharts";
 import {
+  fetchDailyActivity,
   fetchDailyTokenUsage,
   fetchRawEvents,
   fetchUsageSummary,
@@ -67,7 +69,7 @@ import { ToggleGroup, ToggleGroupItem } from "@lexmount.com/abyss-ui";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@lexmount.com/abyss-ui";
 import { asFilterOptions, MultiSelectFilter } from "@/components/multi-select-filter";
 import { QueryErrorBanner } from "@/components/query-error";
-import { RefreshControl } from "@/components/refresh-control";
+import { LiveControl } from "@/components/live-control";
 import { SessionPicker } from "@/components/session-picker";
 import { TimeRangeField } from "@/components/time-range-field";
 import { useI18n } from "@/hooks/use-i18n";
@@ -80,6 +82,7 @@ import {
 } from "@/lib/usage-choices";
 import { createTimeRange, resolveTimeRange, type TimeRange } from "@/lib/time-range";
 import { agentDisplayName, agentFilterOptions } from "@/lib/agents";
+import { type ActivityDay, activityByDay, MetricTrend } from "./metric-trend";
 
 /** Each list matches any of its values; an empty list matches everything. */
 interface FilterDraft {
@@ -156,6 +159,12 @@ export function UsageDashboard() {
         viewerTimeZone,
       ),
   });
+  // The cards' days follow the filtered range, as their numbers do.
+  const activityQuery = useQuery({
+    queryKey: [activityQueryRoot, query, viewerTimeZone],
+    queryFn: () => fetchDailyActivity(query, viewerTimeZone),
+    placeholderData: keepPreviousData,
+  });
   // Recent events page through the backend, so every matching event is
   // reachable rather than only the newest hundred.
   const [eventsPage, setEventsPage] = React.useState(0);
@@ -182,6 +191,10 @@ export function UsageDashboard() {
   );
   const totals = React.useMemo(() => summarizeRows(rows), [rows]);
   const agentCount = React.useMemo(() => countAgents(rows), [rows]);
+  const activityDays = React.useMemo(
+    () => activityByDay(activityQuery.data?.rows ?? [], query),
+    [activityQuery.data?.rows, query],
+  );
 
   // The chart redraws only once its range has arrived, and only when the
   // numbers changed, so a refresh or a new range does not blank it.
@@ -199,28 +212,34 @@ export function UsageDashboard() {
   const chartError = tokenChartQuery.error;
 
   const refreshing = useIsFetching({ predicate: isUsageQuery }) > 0;
-  const usageError = summaryQuery.error ?? chartError ?? eventsQuery.error;
+  const usageError =
+    summaryQuery.error ?? chartError ?? activityQuery.error ?? eventsQuery.error;
   const updatedAt = Math.max(
     summaryQuery.dataUpdatedAt,
+    activityQuery.dataUpdatedAt,
     eventsQuery.dataUpdatedAt,
     tokenChartQuery.dataUpdatedAt,
   );
 
   // Queries whose key moved with `now` start on their own; the rest (open
-  // ranges, the chart up to now, filter choices) refetch here. Requests
-  // already under way are reused rather than sent twice.
-  const [refreshRequest, setRefreshRequest] = React.useState(0);
+  // ranges, the chart up to now, and, unless left out, filter choices)
+  // refetch here. Requests already under way are reused rather than sent
+  // twice.
+  const [refreshRequest, setRefreshRequest] = React.useState({
+    count: 0,
+    choices: true,
+  });
   React.useEffect(() => {
-    if (refreshRequest > 0) {
+    if (refreshRequest.count > 0) {
       void queryClient.invalidateQueries(
-        { predicate: isUsageQuery },
+        { predicate: refreshRequest.choices ? isUsageQuery : isShownUsageQuery },
         { cancelRefetch: false },
       );
     }
   }, [queryClient, refreshRequest]);
-  const refresh = React.useCallback(() => {
+  const refresh = React.useCallback((choices = true) => {
     setNow(new Date());
-    setRefreshRequest((current) => current + 1);
+    setRefreshRequest((current) => ({ count: current.count + 1, choices }));
   }, []);
   const applyFilters = (nextFilters: FilterDraft): void => {
     setFilters(nextFilters);
@@ -228,11 +247,13 @@ export function UsageDashboard() {
     refresh();
   };
 
-  // Live: while the page is in view and nothing failed, the same refresh runs
-  // on a timer. It keeps the events page and leaves unapplied filters alone; a
-  // failure pauses it until the reader retries.
+  // Live: once the reader turns it on, while the page is in view and nothing
+  // failed, the same refresh runs on a timer, without the filter choices. It
+  // keeps the events page and leaves unapplied filters alone; a failure pauses
+  // it until the reader retries.
+  const [autoRefresh, setAutoRefresh] = React.useState(false);
   const pageVisible = usePageVisible();
-  const live = pageVisible && usageError === null;
+  const live = autoRefresh && pageVisible && usageError === null;
   const latestUpdate = React.useRef(updatedAt);
   React.useEffect(() => {
     latestUpdate.current = updatedAt;
@@ -246,14 +267,30 @@ export function UsageDashboard() {
       latestUpdate.current > 0 &&
       Date.now() - latestUpdate.current >= autoRefreshIntervalMs
     ) {
-      refresh();
+      refresh(false);
     }
-    const timer = window.setInterval(refresh, autoRefreshIntervalMs);
+    const timer = window.setInterval(() => refresh(false), autoRefreshIntervalMs);
     return () => window.clearInterval(timer);
   }, [live, refresh]);
 
   return (
-    <BaseLayout title={t("dashboard.title")} description={t("dashboard.description")}>
+    <BaseLayout
+      title={t("dashboard.title")}
+      description={t("dashboard.description")}
+      headerAction={
+        <LiveControl
+          enabled={autoRefresh}
+          refreshing={refreshing}
+          updatedAt={updatedAt}
+          onEnabledChange={(enabled) => {
+            setAutoRefresh(enabled);
+            if (enabled) {
+              refresh();
+            }
+          }}
+        />
+      }
+    >
       <div className="@container/main space-y-6 px-4 lg:px-6">
         <UsageFilters
           draft={draft}
@@ -280,6 +317,7 @@ export function UsageDashboard() {
         <MetricCards
           totals={totals}
           agentCount={agentCount}
+          activity={activityDays}
           live={live}
           loading={summaryQuery.isLoading}
           unavailable={summaryQuery.isError}
@@ -310,20 +348,13 @@ export function UsageDashboard() {
               setEventsPage(0);
             },
           }}
-          action={
-            <RefreshControl
-              refreshing={refreshing}
-              updatedAt={updatedAt}
-              onRefresh={() => applyFilters(filters)}
-            />
-          }
         />
       </div>
     </BaseLayout>
   );
 }
 
-const autoRefreshIntervalMs = 30_000;
+const autoRefreshIntervalMs = 10_000;
 
 function subscribeToVisibility(onChange: () => void): () => void {
   document.addEventListener("visibilitychange", onChange);
@@ -340,6 +371,7 @@ function usePageVisible(): boolean {
 }
 
 const tokenChartQueryRoot = "usage-token-days";
+const activityQueryRoot = "usage-activity-days";
 const emptyChartRows: ChartRow[] = [];
 
 const usageQueryRoots = new Set([
@@ -348,10 +380,18 @@ const usageQueryRoots = new Set([
   "usage-models",
   "session-options",
   tokenChartQueryRoot,
+  activityQueryRoot,
 ]);
 
 function isUsageQuery(query: Query): boolean {
   return usageQueryRoots.has(String(query.queryKey[0]));
+}
+
+// Filter choices only fill the filters' lists, so the live timer leaves them.
+const choiceQueryRoots = new Set(["usage-models", "session-options"]);
+
+function isShownUsageQuery(query: Query): boolean {
+  return isUsageQuery(query) && !choiceQueryRoots.has(String(query.queryKey[0]));
 }
 
 function nonTimeScope(filters: FilterDraft): Omit<UsageQuery, "from" | "to"> {
@@ -437,9 +477,8 @@ function UsageFilters({ draft, onDraftChange, onApply, onReset }: UsageFiltersPr
   );
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex items-center justify-between">
         <CardTitle>{t("dashboard.filters.title")}</CardTitle>
-        <CardDescription>{t("dashboard.filters.description")}</CardDescription>
         <CardAction className="flex gap-2">
           <Button variant="outline" size="sm" onClick={onReset}>
             <RotateCcw className="size-4" />
@@ -542,6 +581,51 @@ const tooltipOrder = [
 ];
 
 const usageBarOrder: UsageShareKey[] = ["input", "output", "cacheRead", "cacheWrite"];
+
+/**
+ * recharts' hover dot, except where the layer is 0 that day: the layer has
+ * no area there, and its dot would sit on the edge of the layer below.
+ */
+function tokenActiveDot(props: ActiveDotProps): React.ReactNode {
+  const { dataKey, payload } = props;
+  if (typeof dataKey === "string" && payload?.[dataKey] === 0) {
+    return null;
+  }
+  // recharts fills the dot with the line's paint, which is a gradient.
+  return <Dot {...props} fill={`var(--color-${String(dataKey)})`} />;
+}
+
+/** The chart's token layers, from the bottom of the stack up. */
+const tokenStack = [
+  "output_tokens",
+  "input_tokens",
+  "cache_write_tokens",
+  "cache_read_tokens",
+] as const;
+
+type TokenLayerKey = (typeof tokenStack)[number];
+
+/**
+ * Stops of a gradient across a layer's line that hides it between two days
+ * the layer is 0 on both while a layer below is not: it has no area there,
+ * and its line would lie on that layer's. Where the whole stack up to it is
+ * 0, the lines all lie on 0 and the top one shows. The line runs from the
+ * first day to the last, so day i is at i / (days - 1) of its width.
+ */
+function tokenLineStops(rows: readonly ChartRow[], key: TokenLayerKey) {
+  const below = tokenStack.slice(0, tokenStack.indexOf(key));
+  return rows.slice(1).flatMap((row, index) => {
+    const ends = [rows[index]!, row];
+    const hidden =
+      ends.every((end) => end[key] === 0) &&
+      ends.some((end) => below.some((layer) => end[layer] !== 0));
+    const opacity = hidden ? 0 : 1;
+    return [
+      { offset: index / (rows.length - 1), opacity },
+      { offset: (index + 1) / (rows.length - 1), opacity },
+    ];
+  });
+}
 
 const shareFormats = new Map<string, Intl.NumberFormat>();
 
@@ -671,12 +755,15 @@ function TokenTooltipRow({
 function MetricCards({
   totals,
   agentCount,
+  activity,
   live,
   loading,
   unavailable,
 }: {
   totals: UsageTotals;
   agentCount: number;
+  /** The range's days, for the small cards' trends. */
+  activity: ActivityDay[];
   /** Whether the numbers are updating on their own right now. */
   live: boolean;
   loading: boolean;
@@ -684,41 +771,44 @@ function MetricCards({
   unavailable: boolean;
 }) {
   const { t, formatNumber } = useI18n();
-  const cards = [
+  const cards: {
+    label: string;
+    value: number;
+    detail?: React.ReactNode;
+    trend?: "sessions" | "requests" | "agents";
+    wide?: boolean;
+  }[] = [
     {
       label: t("dashboard.metric.totalTokens"),
       value: totals.totalTokens,
-      icon: Database,
       detail: <TokenBreakdown totals={totals} />,
+      // Room for the breakdown's labels.
+      wide: true,
     },
     {
       label: t("dashboard.metric.sessions"),
       value: totals.sessions,
-      icon: Activity,
-      detail: t("dashboard.metric.turnsObserved", {
-        count: formatNumber(totals.turns),
-      }),
+      trend: "sessions",
     },
     {
       label: t("dashboard.metric.requests"),
       value: totals.requests,
-      icon: MessageSquare,
-      detail: t("dashboard.metric.responses", {
-        count: formatNumber(totals.responses),
-      }),
+      trend: "requests",
     },
     {
       label: t("dashboard.metric.agents"),
       value: agentCount,
-      icon: Bot,
-      detail: t("dashboard.metric.uniqueAgents"),
+      trend: "agents",
     },
   ];
 
   return (
-    <div className="*:data-[slot=card]:from-ring/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="*:data-[slot=card]:from-ring/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
       {cards.map((card) => (
-        <Card key={card.label} className="@container/card">
+        <Card
+          key={card.label}
+          className={cn("@container/card", card.wide && "xl:col-span-2")}
+        >
           <CardHeader>
             <CardDescription>{card.label}</CardDescription>
             <CardTitle className="text-2xl font-semibold tabular-nums @[300px]/card:text-3xl">
@@ -728,15 +818,36 @@ function MetricCards({
               <Badge
                 variant="outline"
                 data-live={live}
-                className={cn(!live && "text-muted-foreground")}
+                // Text and dot switch at once, as the switch's background does.
+                className={cn("transition-none", !live && "text-muted-foreground")}
               >
-                <card.icon className="size-3.5" />
-                {live ? t("common.live") : t("common.livePaused")}
+                <span className="relative flex size-1.5">
+                  {live ? (
+                    <span className="bg-chart-1 absolute inset-0 animate-ping rounded-full opacity-75 motion-reduce:animate-none" />
+                  ) : null}
+                  <span
+                    className={cn(
+                      "relative size-1.5 rounded-full",
+                      live ? "bg-chart-1" : "bg-muted-foreground/40",
+                    )}
+                  />
+                </span>
+                {t("common.live")}
               </Badge>
             </CardAction>
           </CardHeader>
-          <CardContent className="text-muted-foreground text-sm">
+          <CardContent className="text-muted-foreground flex flex-1 flex-col gap-3 text-sm">
             {unavailable ? t("dashboard.sectionUnavailable") : card.detail}
+            {!unavailable && card.trend && activity.length > 1 ? (
+              <div className="relative min-h-10 flex-1">
+                <MetricTrend
+                  days={activity}
+                  metric={card.trend}
+                  label={card.label}
+                  className="absolute inset-0"
+                />
+              </div>
+            ) : null}
           </CardContent>
         </Card>
       ))}
@@ -798,7 +909,6 @@ const TokenChart = React.memo(function TokenChart({
     <Card className="@container/card">
       <CardHeader className="gap-3">
         <CardTitle>{t("dashboard.tokenChart.title")}</CardTitle>
-        <CardDescription>{t("dashboard.tokenChart.description")}</CardDescription>
         <CardAction className="row-start-3 col-start-1 mt-2 justify-self-start @lg/card-header:row-span-2 @lg/card-header:row-start-1 @lg/card-header:col-start-2 @lg/card-header:mt-0 @lg/card-header:justify-self-end">
           <ToggleGroup
             type="single"
@@ -849,18 +959,45 @@ const TokenChart = React.memo(function TokenChart({
           >
             <AreaChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 8 }}>
               <defs>
-                <linearGradient id="fillCachedInputTokens" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="5%"
-                    stopColor="var(--color-cache_read_tokens)"
-                    stopOpacity={0.8}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor="var(--color-cache_read_tokens)"
-                    stopOpacity={0.1}
-                  />
-                </linearGradient>
+                {/* Every layer fades downward the same way. */}
+                {tokenStack.map((key) => (
+                  <React.Fragment key={key}>
+                    <linearGradient
+                      id={`token-fill-${key}`}
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="5%"
+                        stopColor={`var(--color-${key})`}
+                        stopOpacity={0.8}
+                      />
+                      <stop
+                        offset="95%"
+                        stopColor={`var(--color-${key})`}
+                        stopOpacity={0.1}
+                      />
+                    </linearGradient>
+                    <linearGradient
+                      id={`token-line-${key}`}
+                      x1="0"
+                      y1="0"
+                      x2="1"
+                      y2="0"
+                    >
+                      {tokenLineStops(rows, key).map((stop, index) => (
+                        <stop
+                          key={index}
+                          offset={stop.offset}
+                          stopColor={`var(--color-${key})`}
+                          stopOpacity={stop.opacity}
+                        />
+                      ))}
+                    </linearGradient>
+                  </React.Fragment>
+                ))}
               </defs>
               <CartesianGrid vertical={false} />
               <XAxis
@@ -895,7 +1032,7 @@ const TokenChart = React.memo(function TokenChart({
                     formatter={(value, name, item) => (
                       <TokenTooltipRow
                         label={chartConfig[name as keyof typeof chartConfig]?.label}
-                        color={item.color}
+                        color={chartConfig[name as keyof typeof chartConfig]?.color}
                         value={Number(value)}
                         total={Number(
                           (item.payload as ChartRow | undefined)?.total_tokens ?? 0,
@@ -905,38 +1042,20 @@ const TokenChart = React.memo(function TokenChart({
                   />
                 )}
               />
-              {/* Disjoint series stack to the daily total. */}
-              <Area
-                dataKey="output_tokens"
-                type="monotone"
-                fill="var(--color-output_tokens)"
-                fillOpacity={0.3}
-                stroke="var(--color-output_tokens)"
-                stackId="tokens"
-              />
-              <Area
-                dataKey="input_tokens"
-                type="monotone"
-                fill="var(--color-input_tokens)"
-                fillOpacity={0.3}
-                stroke="var(--color-input_tokens)"
-                stackId="tokens"
-              />
-              <Area
-                dataKey="cache_write_tokens"
-                type="monotone"
-                fill="var(--color-cache_write_tokens)"
-                fillOpacity={0.3}
-                stroke="var(--color-cache_write_tokens)"
-                stackId="tokens"
-              />
-              <Area
-                dataKey="cache_read_tokens"
-                type="monotone"
-                fill="url(#fillCachedInputTokens)"
-                stroke="var(--color-cache_read_tokens)"
-                stackId="tokens"
-              />
+              {/* Disjoint series stack to the daily total, each layer painting
+                  over the one below. A layer's line is hidden where it is 0
+                  on a layer below. */}
+              {tokenStack.map((key) => (
+                <Area
+                  key={key}
+                  dataKey={key}
+                  type="monotone"
+                  fill={`url(#token-fill-${key})`}
+                  stroke={`url(#token-line-${key})`}
+                  stackId="tokens"
+                  activeDot={tokenActiveDot}
+                />
+              ))}
             </AreaChart>
           </ChartContainer>
         )}
@@ -960,14 +1079,11 @@ export function RawEventsTable({
   events,
   loading,
   error,
-  action,
   pagination: serverPagination,
 }: {
   events: UsageEventListItem[];
   loading: boolean;
   error: Error | null;
-  /** Controls shown at the top right of the card, such as refresh. */
-  action?: React.ReactNode;
   /** Backend paging; without it the given events are paged locally. */
   pagination?: ServerPagination;
 }) {
@@ -988,8 +1104,6 @@ export function RawEventsTable({
     <Card>
       <CardHeader>
         <CardTitle>{t("dashboard.recent.title")}</CardTitle>
-        <CardDescription>{t("dashboard.recent.description")}</CardDescription>
-        {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
       <CardContent>
         {error ? (
@@ -1196,7 +1310,6 @@ function useTablePagination<T>(rows: T[]): TablePaginationState<T> {
 
 interface UsageTotals {
   sessions: number;
-  turns: number;
   requests: number;
   responses: number;
   /** Input that was neither read from nor written to a cache. */
@@ -1227,7 +1340,6 @@ function summarizeRows(rows: SummaryRow[]): UsageTotals {
   return rows.reduce<UsageTotals>(
     (totals, row) => ({
       sessions: totals.sessions + row.sessions,
-      turns: totals.turns + row.turns,
       requests: totals.requests + row.requests,
       responses: totals.responses + row.responses,
       inputTokens: totals.inputTokens + row.input_tokens,
@@ -1238,7 +1350,6 @@ function summarizeRows(rows: SummaryRow[]): UsageTotals {
     }),
     {
       sessions: 0,
-      turns: 0,
       requests: 0,
       responses: 0,
       inputTokens: 0,

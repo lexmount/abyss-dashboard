@@ -231,6 +231,22 @@ export function fetchDailyTokenUsage(
 }
 
 /**
+ * Sessions and requests of each calendar day in `timeZone`, one row per day
+ * and Agent, so a day's sessions add up across its rows and its Agents count.
+ */
+export function fetchDailyActivity(
+  query: UsageQuery,
+  timeZone: string,
+): Promise<SummaryResponse> {
+  const params = usageParams(query);
+  params.set("group_by", "day,agent");
+  params.set("tz", timeZone);
+  // The backend's most; a day has a row per Agent, so even years fit.
+  params.set("limit", "100000");
+  return fetchJson<SummaryResponse>(`/api/v1/agent-usage/summary?${params}`);
+}
+
+/**
  * One page of events newest first, as a list shows them; `offset` skips
  * earlier pages. Their content is left out, so the live dashboard's refreshes
  * move kilobytes rather than every request body on the page.

@@ -441,7 +441,7 @@ describe("SessionStreamsView, with events to open", () => {
 
   it("opens an event from its card's header or an entry", () => {
     const onOpenEvent = vi.fn();
-    renderView({ onOpenEvent, selectedEventId: "s1" });
+    renderView({ onOpenEvent, selectedEventId: "s1", selectedEntryIndex: 0 });
 
     fireEvent.click(
       within(card("r1")).getByRole("button", { name: /Request/ }),
@@ -452,7 +452,9 @@ describe("SessionStreamsView, with events to open", () => {
       '[data-entry-index="0"]',
     )!;
     expect(reply).toHaveAttribute("role", "button");
+    // The entry the inspector opened at is marked like the card's header.
     expect(reply).toHaveAttribute("aria-pressed", "true");
+    expect(reply).toHaveClass("bg-ring/10");
     fireEvent.click(reply);
     // At the entry chosen.
     expect(onOpenEvent).toHaveBeenLastCalledWith("s1", 0);

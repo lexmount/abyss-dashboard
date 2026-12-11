@@ -19,26 +19,21 @@ const abyssIconUrl = assetUrl("abyss-icon.png");
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { t } = useI18n();
-  const navGroups = [
+  const navItems = [
     {
-      label: t("nav.workspace"),
-      items: [
-        {
-          title: t("common.dashboard"),
-          url: "/dashboard",
-          icon: LayoutDashboard,
-        },
-        {
-          title: t("comparison.tab"),
-          url: "/comparison",
-          icon: ChartNoAxesCombined,
-        },
-        {
-          title: t("nav.sessions"),
-          url: "/sessions",
-          icon: TerminalSquare,
-        },
-      ],
+      title: t("common.dashboard"),
+      url: "/dashboard",
+      icon: LayoutDashboard,
+    },
+    {
+      title: t("comparison.tab"),
+      url: "/comparison",
+      icon: ChartNoAxesCombined,
+    },
+    {
+      title: t("nav.sessions"),
+      url: "/sessions",
+      icon: TerminalSquare,
     },
   ];
 
@@ -61,9 +56,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        {navGroups.map((group) => (
-          <NavMain key={group.label} label={group.label} items={group.items} />
-        ))}
+        <NavMain items={navItems} />
       </SidebarContent>
     </Sidebar>
   );

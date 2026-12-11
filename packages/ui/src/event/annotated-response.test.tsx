@@ -109,3 +109,42 @@ it("locates a note near the start of a long answer without focusing an editor", 
   expect(mark.scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
   expect(screen.queryByRole("textbox")).toBeNull();
 });
+
+it("marks the session's search hits across notes, keeping the text", () => {
+  const controls = {
+    notes: [],
+    save: vi.fn(),
+    labels: { add: "Annotate", note: "Note", save: "Save", cancel: "Cancel" },
+  };
+  const { container } = render(
+    <AnnotatedResponse
+      index={0}
+      text="find me, then find me"
+      notes={[{ entry_index: 0, start_offset: 5, end_offset: 13, note: "n" }]}
+      controls={controls}
+      clipped={false}
+      matches={[
+        [0, 7],
+        [14, 21],
+      ]}
+      activeMatch={1}
+    />,
+  );
+  const pre = container.querySelector("pre")!;
+  expect(pre.textContent).toBe("find me, then find me");
+  // The first hit runs into the note, so it is marked in two parts.
+  expect(
+    Array.from(
+      pre.querySelectorAll("mark:not([data-offset])"),
+      (mark) => mark.textContent,
+    ),
+  ).toEqual(["find ", "me", "find me"]);
+  expect(pre.querySelector("[data-active-match]")).toHaveTextContent("find me");
+  // The note keeps its text, split where the hit ends.
+  expect(
+    Array.from(
+      pre.querySelectorAll("[data-offset]"),
+      (mark) => mark.textContent,
+    ),
+  ).toEqual(["me", ", then"]);
+});
