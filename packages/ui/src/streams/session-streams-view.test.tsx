@@ -41,6 +41,7 @@ const labels: SessionStreamsLabels = {
   noEntries: "No conversation entries",
   unknownModel: "Unknown model",
   tokens: "tokens",
+  tokensPerSecond: "tok/s",
   tokensUnavailable: "Token usage unavailable",
   incomplete: (completeness) => `Incomplete (${completeness})`,
   newPart: "New from here",
@@ -285,7 +286,34 @@ describe("SessionStreamsView, read only", () => {
     expect(header("r1")).not.toHaveTextContent(/Input/);
     expect(header("s1")).toHaveTextContent("2 tokens");
     expect(header("s1")).not.toHaveTextContent(/Output/);
+    expect(header("s1")).not.toHaveTextContent("tok/s");
   });
+
+  it.each([
+    [12.7, "≈13 tok/s"],
+    [0, "≈0 tok/s"],
+    [null, null],
+  ] as const)(
+    "shows response speed only when available (%s)",
+    (speed, text) => {
+      renderView({
+        exchanges: [
+          {
+            head: "a",
+            state: {
+              status: "ready",
+              segment: "a",
+              exchanges: [{ ...exchange, response_tps: speed }],
+            },
+          },
+        ],
+      });
+      expect(card("r1")).not.toHaveTextContent("tok/s");
+      const header = card("s1").querySelector("[data-card-header]");
+      if (text === null) expect(header).not.toHaveTextContent("tok/s");
+      else expect(header).toHaveTextContent(text);
+    },
+  );
 
   it("goes to the request's new part once what was left out is loaded", async () => {
     // jsdom's animation frames and the runner's performance clock can have
