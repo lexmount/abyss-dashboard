@@ -1,4 +1,4 @@
-import type { SessionTurnsResponse } from "@lexmount.com/abyss-ui";
+import type { SessionTurn } from "@lexmount.com/abyss-ui";
 import { fetchJson } from "@/api/http";
 
 export interface SummaryResponse {
@@ -285,12 +285,6 @@ export function fetchEventLocation(eventPk: string): Promise<EventLocationRespon
   );
 }
 
-/** Segments of one session, without their exchanges or any content. */
-export interface SessionStreamsResponse {
-  session_pk: string;
-  segments: StreamSegment[];
-}
-
 export interface StreamSegment {
   /** Id of the segment's first exchange, which identifies the segment. */
   head: string;
@@ -322,23 +316,6 @@ export interface EntryLabel {
   length: number;
 }
 
-export function fetchSessionStreams(
-  sessionPk: string,
-): Promise<SessionStreamsResponse> {
-  return fetchJson<SessionStreamsResponse>(
-    `/api/v1/agent-usage/sessions/${encodeURIComponent(sessionPk)}/streams`,
-  );
-}
-
-/** The session's turns, the timeline's rows; the types live with the view. */
-export type { SessionTurnsResponse } from "@lexmount.com/abyss-ui";
-
-export function fetchSessionTurns(sessionPk: string): Promise<SessionTurnsResponse> {
-  return fetchJson<SessionTurnsResponse>(
-    `/api/v1/agent-usage/sessions/${encodeURIComponent(sessionPk)}/turns`,
-  );
-}
-
 /** Agents, time span, counts, and token totals of one session. */
 export interface SessionHeaderResponse {
   session_pk: string;
@@ -366,9 +343,19 @@ export interface TokenCounts {
   total: number;
 }
 
-export function fetchSessionHeader(sessionPk: string): Promise<SessionHeaderResponse> {
-  return fetchJson<SessionHeaderResponse>(
-    `/api/v1/agent-usage/sessions/${encodeURIComponent(sessionPk)}/header`,
+/** The session header and timeline from one backend read snapshot. */
+export interface SessionStructureResponse {
+  session_pk: string;
+  header: SessionHeaderResponse;
+  segments: StreamSegment[];
+  turns: SessionTurn[];
+}
+
+export function fetchSessionStructure(
+  sessionPk: string,
+): Promise<SessionStructureResponse> {
+  return fetchJson<SessionStructureResponse>(
+    `/api/v1/agent-usage/sessions/${encodeURIComponent(sessionPk)}/structure`,
   );
 }
 
@@ -424,6 +411,8 @@ export interface SegmentExchange {
   model: string | null;
   request_tokens: TokenCounts | null;
   response_tokens: TokenCounts | null;
+  /** Response output tokens per second from request to response. */
+  response_tps?: number | null;
   request: ConversationPreview | null;
   response: ConversationPreview | null;
   /** Ids the client declared in its request headers, as sent. */

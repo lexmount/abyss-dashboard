@@ -1,5 +1,5 @@
 import { fetchAnnotations, saveAnnotation } from "@/api/response-annotations";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   EventPropertySection,
   exchangePreviewWindow,
@@ -13,7 +13,6 @@ import {
   streamOccurrences,
   turnHead,
   turnSegmentOrder,
-  type SessionTurn,
   type ShownSegment,
   type SessionEventDetailState,
   type SessionEventSearch,
@@ -26,16 +25,14 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
   fetchEventConversation,
   fetchEventLocation,
-  fetchSessionHeader,
   fetchSessionSegment,
-  fetchSessionStreams,
-  fetchSessionTurns,
+  fetchSessionStructure,
   fetchUsageEvent,
   searchWithinSession,
   usageAttachmentUrl,
   type EventStreamLocation,
   type SessionHeaderResponse,
-  type SessionStreamsResponse,
+  type SessionStructureResponse,
 } from "@/api/usage";
 import { apiErrorKind } from "@/api/http";
 import { BaseLayout } from "@/components/layouts/base-layout";
@@ -75,11 +72,11 @@ const conversationCacheMs = 60_000;
 
 export default function SessionDetailPage() {
   const { t, locale, formatDateTime, formatNumber } = useI18n();
-  const { sessionPk = "" } = useParams<{ sessionPk: string }>();
+  const sessionPk = useParams<{ sessionPk: string }>().sessionPk!;
   const [searchParams, setSearchParams] = useSearchParams();
-  const anchoredEventId = searchParams.get(eventSearchParam);
-  const inspectedEventId = searchParams.get(inspectSearchParam);
-  const segment = searchParams.get(segmentSearchParam);
+  const anchoredEventId = searchParams.get(eventSearchParam) || null;
+  const inspectedEventId = searchParams.get(inspectSearchParam) || null;
+  const segment = searchParams.get(segmentSearchParam) || null;
   // The entry the reader chose last, which the inspector opens at.
   const [focusedEntry, setFocusedEntry] = React.useState<{
     eventPk: string;
@@ -87,45 +84,35 @@ export default function SessionDetailPage() {
     request: number;
   } | null>(null);
 
-  const headerQuery = useQuery({
-    queryKey: ["session-header", sessionPk],
-    queryFn: () => fetchSessionHeader(sessionPk),
-    enabled: sessionPk !== "",
+  const structureQuery = useQuery({
+    queryKey: ["session-structure", sessionPk],
+    queryFn: () => fetchSessionStructure(sessionPk),
   });
-  const streamsQuery = useQuery({
-    queryKey: ["session-streams", sessionPk],
-    queryFn: () => fetchSessionStreams(sessionPk),
-    enabled: sessionPk !== "",
-  });
-  const turnsQuery = useQuery({
-    // The turns are cut from the same structure as the streams.
-    queryKey: ["session-turns", sessionPk, streamsQuery.dataUpdatedAt],
-    queryFn: () => fetchSessionTurns(sessionPk),
-    enabled: streamsQuery.data !== undefined,
-  });
-  const turns = turnsQuery.data?.turns;
+  const structure = structureQuery.data;
+  const header = structure?.header;
   const locationQuery = useQuery({
-    // A refreshed stream structure can move an event into a new segment.
+    // A refreshed structure can move an event into a new segment.
     queryKey: [
       "event-location",
       sessionPk,
       anchoredEventId,
-      streamsQuery.dataUpdatedAt,
+      structureQuery.dataUpdatedAt,
     ],
-    queryFn: () => fetchEventLocation(anchoredEventId ?? ""),
-    enabled: anchoredEventId !== null && streamsQuery.data !== undefined,
+    queryFn:
+      anchoredEventId !== null && structure !== undefined
+        ? () => fetchEventLocation(anchoredEventId)
+        : skipToken,
   });
   const eventLocation =
-    locationQuery.data?.session_pk === sessionPk ? locationQuery.data : undefined;
-  const locatingEvent =
-    anchoredEventId !== null &&
-    streamsQuery.data !== undefined &&
-    locationQuery.isPending;
-  const header = headerQuery.data;
+    locationQuery.data?.session_pk === structure?.session_pk
+      ? locationQuery.data
+      : undefined;
+  const waitingForLocation = anchoredEventId !== null && locationQuery.isPending;
+  const locatingEvent = waitingForLocation && locationQuery.isEnabled;
   const eventQuery = useQuery({
     queryKey: ["usage-event", inspectedEventId],
-    queryFn: () => fetchUsageEvent(inspectedEventId ?? ""),
-    enabled: inspectedEventId !== null,
+    queryFn:
+      inspectedEventId !== null ? () => fetchUsageEvent(inspectedEventId) : skipToken,
     // Persisted events never change, so a loaded event stays valid.
     staleTime: Infinity,
   });
@@ -161,33 +148,32 @@ export default function SessionDetailPage() {
   const shownSegment =
     eventLocation?.segment ??
     segment ??
-    (turns?.[0] === undefined ? undefined : turnHead(turns[0])) ??
-    streamsQuery.data?.segments[0]?.head ??
+    (structure === undefined ? null : turnHead(structure.turns[0])) ??
     null;
   // An executor's whole main line, or the one side request chosen.
   const shownHeads = React.useMemo(
     () =>
       shownSegment === null
         ? []
-        : turns === undefined
+        : structure === undefined
           ? [shownSegment]
-          : shownSegments(turns, shownSegment),
-    [turns, shownSegment],
+          : shownSegments(structure.turns, shownSegment),
+    [structure, shownSegment],
   );
   const segmentQueries = useQueries({
     queries: shownHeads.map((head) => ({
       queryKey: ["session-segment", sessionPk, head],
       queryFn: () => fetchSessionSegment(sessionPk, head, exchangePreviewWindow),
-      enabled: streamsQuery.data !== undefined && !locatingEvent,
+      enabled: !waitingForLocation,
     })),
   });
   const shownExchanges: ShownSegment[] = shownHeads.map((head, index) => {
     const query = segmentQueries[index];
     return {
       head,
-      state: query?.isError
+      state: query.isError
         ? { status: "error", message: query.error.message }
-        : query?.data
+        : query.data
           ? {
               status: "ready",
               segment: query.data.segment,
@@ -226,8 +212,7 @@ export default function SessionDetailPage() {
   const searchLabels = React.useMemo(() => streamSearchBoxLabels(t), [t]);
   const search = useStreamSearch({
     sessionPk,
-    streams: streamsQuery.data,
-    turns,
+    structure,
     initialQuery: searchParams.get(querySearchParam) ?? "",
     landingEventPk: anchoredEventId,
     onQueryChange: (query) =>
@@ -264,23 +249,16 @@ export default function SessionDetailPage() {
     return (value: string) => format.format(new Date(value));
   }, [locale]);
 
-  // The inspector receives recorded fields; derived location is rendered by the host.
-  const inspectedEvent = eventQuery.data ? { ...eventQuery.data } : null;
-  if (inspectedEvent) delete inspectedEvent.location;
   const detail: SessionEventDetailState = eventQuery.isError
     ? { status: "error", message: t(`error.${apiErrorKind(eventQuery.error)}.title`) }
-    : inspectedEvent
-      ? { status: "ready", event: inspectedEvent }
+    : eventQuery.data
+      ? { status: "ready", event: eventQuery.data }
       : { status: "loading" };
-  const failed = headerQuery.isError
-    ? headerQuery
-    : streamsQuery.isError
-      ? streamsQuery
-      : turnsQuery.isError
-        ? turnsQuery
-        : locationQuery.isError
-          ? locationQuery
-          : null;
+  const failed = structureQuery.isError
+    ? structureQuery
+    : locationQuery.isError
+      ? locationQuery
+      : null;
 
   return (
     <BaseLayout sidebar={{ collapsible: "icon" }} foldSidebarWhileAway={summaryRef}>
@@ -312,7 +290,7 @@ export default function SessionDetailPage() {
           />
         ) : null}
 
-        {streamsQuery.isLoading || turnsQuery.isLoading || locatingEvent ? (
+        {structureQuery.isLoading || locatingEvent ? (
           <Card>
             <CardContent className="text-muted-foreground py-10 text-center text-sm">
               {t("sessions.detail.loading")}
@@ -320,7 +298,7 @@ export default function SessionDetailPage() {
           </Card>
         ) : null}
 
-        {streamsQuery.data && turns && !locatingEvent ? (
+        {structure && !locatingEvent ? (
           <div>
             {/* The search spans the whole session, so it sits above the
                 timeline and the cards, and stays in view as the page scrolls. */}
@@ -339,8 +317,8 @@ export default function SessionDetailPage() {
               />
             </div>
             <SessionStreamsView
-              segments={streamsQuery.data.segments}
-              turns={turns}
+              segments={structure.segments}
+              turns={structure.turns}
               segment={shownSegment}
               exchanges={shownExchanges}
               anchoredEventId={eventLocation?.event_pk ?? null}
@@ -486,17 +464,14 @@ function inspectedSearch(
  */
 function useStreamSearch({
   sessionPk,
-  streams,
-  turns,
+  structure,
   initialQuery,
   landingEventPk,
   onQueryChange,
   onReveal,
 }: {
   sessionPk: string;
-  streams: SessionStreamsResponse | undefined;
-  /** The session's turns, which order the segments. */
-  turns: readonly SessionTurn[] | undefined;
+  structure: SessionStructureResponse | undefined;
   initialQuery: string;
   /** The event the page opened on with its search, or null. */
   landingEventPk: string | null;
@@ -525,14 +500,15 @@ function useStreamSearch({
   }, [searchQuery]);
 
   // New exchanges search again.
-  const exchangeCount = streams?.segments.reduce(
-    (sum, segment) => sum + segment.exchange_count,
-    0,
-  );
   const resultQuery = useQuery({
-    queryKey: ["session-search", sessionPk, searchQuery, exchangeCount],
+    queryKey: [
+      "session-search",
+      sessionPk,
+      searchQuery,
+      structure?.header.exchange_count,
+    ],
     queryFn: ({ signal }) => searchWithinSession(sessionPk, searchQuery, { signal }),
-    enabled: searching && streams !== undefined,
+    enabled: searching && structure !== undefined,
     staleTime: Infinity,
   });
   const result = searching ? resultQuery.data : undefined;
@@ -541,13 +517,15 @@ function useStreamSearch({
     [result],
   );
   // Occurrences step through the segments as the timeline lists them.
-  const segments = React.useMemo(
-    () => turnSegmentOrder(turns ?? [], streams?.segments ?? []),
-    [turns, streams],
-  );
   const occurrences = React.useMemo(
-    () => (result ? streamOccurrences(segments, result) : []),
-    [result, segments],
+    () =>
+      result?.hits.length && structure
+        ? streamOccurrences(
+            turnSegmentOrder(structure.turns, structure.segments),
+            result,
+          )
+        : [],
+    [result, structure],
   );
   const segmentMatches = React.useMemo(
     () => (result ? matchesBySegment(occurrences) : null),
