@@ -22,7 +22,6 @@ export interface SummaryRow {
   llm_model?: string;
   event_type?: string;
   sessions: number;
-  turns: number;
   requests: number;
   responses: number;
   input_tokens: number;

@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/contexts/i18n-context";
-import type { SessionSearchResponse } from "@/api/usage";
+import type { SessionSearchResponse, SummaryRow } from "@/api/usage";
 import SessionsPage, { filtersFromParams, paramsFromFilters } from "./page";
 
 const { fetchUsageSummaryMock, listSessionsMock, searchSessionsMock } = vi.hoisted(
@@ -408,12 +408,15 @@ function listResponse() {
 
 /** Summary behind the filter choices: one row per Agent, provider, and model. */
 function choicesResponse() {
-  const row = (agent_name: string, llm_model: string, total_tokens: number) => ({
+  const row = (
+    agent_name: string,
+    llm_model: string,
+    total_tokens: number,
+  ): SummaryRow => ({
     agent_name,
     llm_provider: "openai",
     llm_model,
     sessions: 1,
-    turns: 1,
     requests: 1,
     responses: 1,
     input_tokens: 0,

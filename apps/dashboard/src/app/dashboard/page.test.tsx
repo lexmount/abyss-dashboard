@@ -427,13 +427,8 @@ describe("UsageDashboard", () => {
           rows:
             options?.groupBy?.[0] === "agent"
               ? [
-                  { ...baseSummaryRow, agent_name: "codex", sessions: 3, turns: 7 },
-                  {
-                    ...baseSummaryRow,
-                    agent_name: "claude-code",
-                    sessions: 2,
-                    turns: 4,
-                  },
+                  { ...baseSummaryRow, agent_name: "codex", sessions: 3 },
+                  { ...baseSummaryRow, agent_name: "claude-code", sessions: 2 },
                 ]
               : [],
           next_page_token: null,
@@ -542,7 +537,6 @@ describe("UsageDashboard", () => {
       rows: [
         {
           sessions: 1,
-          turns: 2,
           requests: 2,
           responses: 2,
           input_tokens: 687,
@@ -672,7 +666,6 @@ function cardSummaryCalls(): number {
 
 const baseSummaryRow: SummaryRow = {
   sessions: 1,
-  turns: 1,
   requests: 1,
   responses: 1,
   input_tokens: 0,

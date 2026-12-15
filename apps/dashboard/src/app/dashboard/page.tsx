@@ -139,9 +139,8 @@ export function UsageDashboard() {
   // The chart has its own days, so only the non-time filters scope it.
   const chartScope = React.useMemo(() => nonTimeScope(filters), [filters]);
 
-  // Sessions and turns are counted within each row, so the cards add rows of
-  // one Agent each: a session never spans two Agents, while it can span
-  // several providers and models and would be counted once for each.
+  // Group by Agent so the cards count each session once. A session belongs
+  // to one Agent but can span several providers and models.
   const summaryQuery = useQuery({
     queryKey: ["usage-summary", "table", query],
     queryFn: () => fetchUsageSummary(query, { groupBy: ["agent"] }),
