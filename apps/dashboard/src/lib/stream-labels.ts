@@ -17,7 +17,6 @@ export function sessionStreamsLabels(t: Translate): SessionStreamsLabels {
     segmentExchanges: (count) => t("sessions.streams.exchanges", { count }),
     segmentMatches: (count) => t("sessions.streams.searchMatches", { count }),
     noUserInput: t("sessions.streams.noUserInput"),
-    newContext: t("sessions.streams.newContext"),
     mainLine: t("sessions.streams.mainLine"),
     line: (number) => t("sessions.streams.line", { number }),
     subagent: t("sessions.streams.subagent"),

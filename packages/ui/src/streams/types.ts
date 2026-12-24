@@ -145,8 +145,6 @@ export interface SessionTurn {
   exchange_count: number;
   /** The user input of the turn, from the earliest labeled main segment. */
   label: EntryLabel | null;
-  /** Whether the turn's main line starts without a base: a new context. */
-  new_context: boolean;
   /** The main line first, then each subagent as it appears. */
   executors: TurnExecutor[];
 }

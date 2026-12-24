@@ -16,7 +16,6 @@ const labels: TurnTimelineLabels = {
   segmentExchanges: (count) => `${count} exchanges`,
   segmentMatches: (count) => `${count} hits`,
   noUserInput: "No user input",
-  newContext: "New context",
   mainLine: "Main line",
   line: (number) => `Line ${number}`,
   subagent: "Subagent",
@@ -37,11 +36,7 @@ function executor(more: Partial<TurnExecutor>): TurnExecutor {
   };
 }
 
-function turn(
-  number: number,
-  executors: TurnExecutor[],
-  newContext = false,
-): SessionTurn {
+function turn(number: number, executors: TurnExecutor[]): SessionTurn {
   return {
     turn: number,
     turn_id: `turn-${number}`,
@@ -49,7 +44,6 @@ function turn(
     end: start,
     exchange_count: 1,
     label: null,
-    new_context: newContext,
     executors,
   };
 }
@@ -78,12 +72,12 @@ describe("TurnTimeline", () => {
 
   it("lists only the executors of turns that are more than a main line", () => {
     renderTimeline([
-      turn(1, [executor({ main: ["a"] })], true),
+      turn(1, [executor({ main: ["a"] })]),
       turn(2, [
         executor({ main: ["b"] }),
         executor({ subagent_id: "agent-7", main: ["c"] }),
       ]),
-      turn(3, [executor({ main: ["d"] })], true),
+      turn(3, [executor({ main: ["d"] })]),
     ]);
 
     const rows = [...document.querySelectorAll<HTMLElement>("li[data-turn]")];
@@ -94,10 +88,11 @@ describe("TurnTimeline", () => {
         ),
       ),
     ).toEqual([[], ["main", "agent-7"], []]);
-    // A new context is marked above each turn without a base but the first.
     expect(
-      rows.map((row) => row.querySelector("[data-new-context]") !== null),
-    ).toEqual([false, false, true]);
+      [...document.querySelectorAll<SVGPathElement>("[data-edge]")].map(
+        (path) => path.dataset.edge,
+      ),
+    ).toEqual(["0-1", "1-2"]);
   });
 
   it("numbers the lines of a turn grouped without sub-agents", () => {

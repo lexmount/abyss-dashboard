@@ -606,7 +606,6 @@ function structure(): SessionStructureResponse {
         end: "2026-10-20T01:01:00Z",
         exchange_count: 2,
         label: null,
-        new_context: true,
         executors: [
           {
             subagent_id: null,

@@ -18,8 +18,6 @@ export interface SessionStreamsLabels {
   segmentMatches: (count: string) => string;
   /** A turn or a side request without user words. */
   noUserInput: string;
-  /** Above a turn that starts without a base: a new context. */
-  newContext: string;
   /** The main line among a turn's executors. */
   mainLine: string;
   /**

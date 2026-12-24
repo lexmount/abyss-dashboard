@@ -13,7 +13,6 @@ export type TurnTimelineLabels = Pick<
   | "segmentExchanges"
   | "segmentMatches"
   | "noUserInput"
-  | "newContext"
   | "mainLine"
   | "line"
   | "subagent"
@@ -85,9 +84,8 @@ const executorKey = (turn: number, executor: number) => `e${turn}.${executor}`;
  * The session's turns, one row each, with each turn's executors under it: the
  * main line first, then its subagents as the tree of who started whom, each
  * with its side requests folded under a count; a turn that is only a main line has none under it. A line
- * beside the rows carries the context from turn to turn; a turn without a
- * base starts afresh. While the session is searched, each row shows its
- * matches, and the ones without any fade.
+ * beside the rows runs from turn to turn. While the session is searched, each
+ * row shows its matches, and the ones without any fade.
  */
 export function TurnTimeline({
   turns,
@@ -107,7 +105,6 @@ export function TurnTimeline({
   const boxRef = React.useRef<HTMLDivElement>(null);
   const listRef = React.useRef<HTMLOListElement>(null);
   const selectedRef = React.useRef<HTMLButtonElement>(null);
-  const edges = React.useMemo(() => turnEdges(turns), [turns]);
   // Rows start right of the gutter, so the lines never run under them.
   const gutter = edgePx * 2 + gutterInsetPx * 2;
 
@@ -221,16 +218,6 @@ export function TurnTimeline({
           const lineNumbers = numberLines(turn);
           return (
             <li key={turn.turn_id ?? `none-${index}`} data-turn={turn.turn}>
-              {turn.new_context && index > 0 ? (
-                <div
-                  data-new-context
-                  className="text-muted-foreground flex items-center gap-2 px-2 py-1 text-[11px]"
-                >
-                  <span className="bg-border h-px flex-1" />
-                  {labels.newContext}
-                  <span className="bg-border h-px flex-1" />
-                </div>
-              ) : null}
               <button
                 ref={open && mainOnly ? selectedRef : undefined}
                 type="button"
@@ -301,7 +288,6 @@ export function TurnTimeline({
         })}
         <Gutter
           turns={turns}
-          edges={edges}
           dots={dots}
           selected={
             place === null ? null : executorKey(place.turn, place.executor)
@@ -317,19 +303,6 @@ const onlyMainLine = (turn: SessionTurn) =>
   turn.executors.length === 1 &&
   turn.executors[0]?.subagent_id === null &&
   turn.executors[0].side.length === 0;
-
-/** The context coming into a turn from the turn right before. */
-interface TurnEdge {
-  from: number;
-  to: number;
-}
-
-/** The lines between turns: into each turn with a base, from the one before. */
-function turnEdges(turns: readonly SessionTurn[]): TurnEdge[] {
-  return turns.flatMap((turn, to) =>
-    to > 0 && !turn.new_context ? [{ from: to - 1, to }] : [],
-  );
-}
 
 /** Color of the turns' dots. */
 const mainColor = "var(--chart-1)";
@@ -350,12 +323,10 @@ const subDotPx = 3;
  */
 function Gutter({
   turns,
-  edges,
   dots,
   selected,
 }: {
   turns: readonly SessionTurn[];
-  edges: readonly TurnEdge[];
   /** Height of each dot, by key. */
   dots: ReadonlyMap<string, number>;
   /** Key of the executor shown. */
@@ -403,7 +374,8 @@ function Gutter({
       className="pointer-events-none absolute top-0 z-[1] overflow-visible"
       style={{ left: gutterInsetPx }}
     >
-      {edges.map(({ from, to }) => {
+      {turns.slice(1).map((_, from) => {
+        const to = from + 1;
         const y1 = bottomOf(from);
         const y2 = dots.get(turnKey(to));
         if (y1 === undefined || y2 === undefined) {

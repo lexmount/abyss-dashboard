@@ -28,7 +28,6 @@ const labels: SessionStreamsLabels = {
   segmentExchanges: (count) => `${count} exchanges`,
   segmentMatches: (count) => `${count} hits`,
   noUserInput: "No user input",
-  newContext: "New context",
   mainLine: "Main line",
   line: (number) => `Line ${number}`,
   subagent: "Subagent",
@@ -127,7 +126,6 @@ function turnOf(
     end: "2026-10-20T01:01:00Z",
     exchange_count: main.length,
     label: null,
-    new_context: turn === 1,
     executors: [
       {
         subagent_id: null,
