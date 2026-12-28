@@ -836,7 +836,7 @@ function MetricCards({
                     ? formatNumber(card.value)
                     : card.value}
             </CardTitle>
-            <CardAction className="row-span-1">
+            <CardAction className="row-span-1 row-start-1">
               <Badge
                 variant="outline"
                 data-live={live}
