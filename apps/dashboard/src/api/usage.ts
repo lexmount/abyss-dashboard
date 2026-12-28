@@ -12,6 +12,8 @@ export interface SummaryResponse {
 }
 
 export interface SummaryRow {
+  /** Available with include_runtime and a single Agent grouping. */
+  estimated_runtime_ms?: number;
   day?: string;
   user_id?: string;
   user_name?: string;

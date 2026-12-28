@@ -41,7 +41,30 @@ field is omitted. No new collector, payload or permission is required.
 Show **Agent runtime** alongside the existing metrics. Keep the live badge
 and duration, without explanatory text below the number. An unavailable
 estimate has a dash and the missing-pair message. Preserve loading and
-failure states. Only the personal metrics request opts in to timing.
+failure states. Personal metrics and the runtime treemap opt in to timing.
+
+## Runtime treemap
+
+The personal `/comparison` page compares cumulative time by Agent in a
+treemap. The area of each tile represents that Agent's share of measured
+time. A sorted legend shows durations and percentages even when the tile
+is too small for a label. Skip missing and zero durations. When no interval
+is available, distinguish an empty result from events without a timed pair.
+
+Reuse the personal filters for time, Agent, OS, provider, model and session.
+Apply and reset affect only this chart. A single-side event selector would
+make every interval invalid, so omit it. The existing token chart, heatmap
+and administrator view are independent.
+
+Request the full time window once with `include_runtime=true&group_by=agent`.
+A session belongs to one Agent. The summary groups merged session intervals
+by Agent in microseconds before projecting an optional `estimated_runtime_ms`
+on each matching row. Round the pre-limit total separately from the rows.
+Other groupings omit row timing to avoid repeating time across dimensions.
+Keeping the range intact preserves pairs spanning midnight. The chart uses
+the summary limit of 100,000 Agents, well above the expected cardinality.
+No new endpoint, shared UI package version or migration is needed for this
+chart. Update the API first. An old API lacks the row projections.
 
 ## Operating system filter
 
