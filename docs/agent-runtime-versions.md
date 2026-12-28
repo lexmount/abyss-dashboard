@@ -14,7 +14,15 @@ checks. Confirm the installed executable reports 0.5.0 and serves a runtime
 comparison backed by a real local API. Publish the package before updating
 the CLI.
 
-## Related designs
+## Verification and integration
 
-- [abyss-backend](https://github.com/lexmount/abyss-backend/blob/task/agent-runtime-versions/docs/agent-runtime-versions.md)
-- [abyss-rs](https://github.com/lexmount/abyss-rs/blob/task/agent-runtime-versions/docs/agent-runtime-versions.md)
+The [validation record](https://github.com/lexmount/abyss-dashboard/pull/44) covers the package checks and the
+upgrade trial. The local report is in
+`task-artifacts/agent-runtime-versions/report.html` in the review workspace.
+Eight events recorded on v2.0.2 produced 20 seconds for Codex and 6 seconds
+for Claude Code after upgrading a copy of the database. The Codex total
+includes an eight-second tool call and excludes an idle hour. Upgrade the
+backend before the dashboard to provide the session structure API.
+
+- [abyss-backend design](https://github.com/lexmount/abyss-backend/blob/task/agent-runtime-versions/docs/agent-runtime-versions.md) · [PR #40](https://github.com/lexmount/abyss-backend/pull/40)
+- [abyss-rs design](https://github.com/lexmount/abyss-rs/blob/task/agent-runtime-versions/docs/agent-runtime-versions.md) · [PR #172](https://github.com/lexmount/abyss-rs/pull/172)

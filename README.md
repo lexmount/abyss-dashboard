@@ -3,10 +3,10 @@
 Open-source, privately deployable dashboard for the standalone
 [`abyss-backend`](https://github.com/lexmount/abyss-backend) event service.
 
-The dashboard displays token usage, event summaries, recent events, session
-search, and complete session timelines. It intentionally does not implement
-product SSO, organization administration, SaaS sharing, release management, or
-Agent handoff features.
+The dashboard displays token usage, Agent runtime, event summaries, recent
+events, session search, and complete session timelines. Product SSO,
+organization administration, SaaS sharing, release management and Agent
+handoff features belong to the product dashboard.
 
 ## Repository layout
 
@@ -23,7 +23,7 @@ authentication, query state, and product policy remain in each consuming app.
 
 - Node.js 22 or newer
 - npm 10 or newer
-- a running `abyss-backend`
+- a running `abyss-backend` v3.0.0 for Dashboard 0.5.0
 - the plaintext token matching the backend's configured bearer-token hash
 
 ## Local development
@@ -71,6 +71,9 @@ JavaScript. Container tokens must use the standard RFC 6750 bearer-token
 character set because Nginx injects the value into its generated configuration.
 
 ## Native npm package
+
+Upgrade the backend to v3.0.0 before installing Dashboard 0.5.0. The new
+session structure and runtime summary APIs are missing from v2.0.2.
 
 The dashboard is also published as a native Node.js executable for local
 deployments that do not use Docker. The package includes the production browser

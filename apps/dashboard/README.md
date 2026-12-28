@@ -5,9 +5,12 @@ Local web dashboard for a standalone
 
 ## Run
 
-Node.js 22 or newer is required. Create a private file containing the plaintext
-bearer token whose SHA-256 digest is configured in `abyss-backend`, then start
-the dashboard:
+Use Node.js 22 or newer and npm 10 or newer. Upgrade `abyss-backend` to
+v3.0.0 before installing Dashboard 0.5.0. The session structure and runtime
+summary APIs require the updated backend.
+
+Create a private file containing the plaintext bearer token whose SHA-256
+digest is configured in `abyss-backend`, then start the dashboard.
 
 ```bash
 install -m 0600 /dev/null "$HOME/.abyss/backend.token"
