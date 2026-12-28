@@ -75,6 +75,11 @@ export const messages = {
     "dashboard.autoRefreshOn": "开启自动刷新",
     "dashboard.filters.title": "筛选条件",
     "dashboard.metric.agents": "智能体",
+    "dashboard.metric.runtime": "\u9884\u4f30\u8fd0\u884c\u65f6\u957f",
+    "dashboard.metric.runtimeRule":
+      "\u6309\u4f1a\u8bdd\u7d2f\u8ba1\u8bf7\u6c42\u5230\u54cd\u5e94\u7684\u65f6\u95f4\uff0c\u8d85\u8fc7 5 \u79d2\u7684\u95f4\u9694\u4e0d\u8ba1\u3002",
+    "dashboard.metric.runtimeMissing":
+      "\u7f3a\u5c11\u53ef\u914d\u5bf9\u7684\u8bf7\u6c42\u548c\u54cd\u5e94\u3002",
     "dashboard.metric.cacheRead": "读缓存",
     "dashboard.metric.cacheWrite": "写缓存",
     "dashboard.metric.input": "输入",
@@ -336,6 +341,10 @@ export const messages = {
     "dashboard.autoRefreshOn": "Turn on auto refresh",
     "dashboard.filters.title": "Filters",
     "dashboard.metric.agents": "Agents",
+    "dashboard.metric.runtime": "Est. runtime",
+    "dashboard.metric.runtimeRule":
+      "Request to response per session. Gaps over 5s excluded.",
+    "dashboard.metric.runtimeMissing": "No timed request and response pairs.",
     "dashboard.metric.cacheRead": "Cache read",
     "dashboard.metric.cacheWrite": "Cache write",
     "dashboard.metric.input": "Input",
@@ -610,6 +619,11 @@ export const messages = {
     "dashboard.autoRefreshOn": "自動更新をオン",
     "dashboard.filters.title": "フィルター",
     "dashboard.metric.agents": "Agent",
+    "dashboard.metric.runtime": "\u63a8\u5b9a\u7a3c\u50cd\u6642\u9593",
+    "dashboard.metric.runtimeRule":
+      "\u30bb\u30c3\u30b7\u30e7\u30f3\u3054\u3068\u306b\u5fdc\u7b54\u307e\u3067\u306e\u6642\u9593\u3092\u96c6\u8a08\u30025 \u79d2\u3092\u8d85\u3048\u308b\u9593\u9694\u306f\u9664\u5916\u3002",
+    "dashboard.metric.runtimeMissing":
+      "\u8a08\u6e2c\u3067\u304d\u308b\u30ea\u30af\u30a8\u30b9\u30c8\u3068\u5fdc\u7b54\u306e\u7d44\u304c\u3042\u308a\u307e\u305b\u3093\u3002",
     "dashboard.metric.cacheRead": "キャッシュ読",
     "dashboard.metric.cacheWrite": "キャッシュ書",
     "dashboard.metric.input": "入力",

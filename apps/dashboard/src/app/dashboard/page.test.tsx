@@ -348,7 +348,7 @@ describe("UsageDashboard", () => {
       await waitFor(() => expect(fetchDailyTokenUsageMock).toHaveBeenCalledTimes(1));
       // Off until the reader turns it on, which loads at once.
       const badges = screen.getAllByText("Live");
-      expect(badges).toHaveLength(4);
+      expect(badges).toHaveLength(5);
       expect(badges[0]).toHaveAttribute("data-live", "false");
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       await user.click(screen.getByRole("button", { name: "Turn on auto refresh" }));
@@ -404,6 +404,7 @@ describe("UsageDashboard", () => {
       "dashboard-filter-grid",
     );
     expect(await screen.findByText("Token Usage")).toBeInTheDocument();
+    expect(await screen.findByText(/No timed request/)).toBeInTheDocument();
     expect(screen.queryByText("Agent Distribution")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Summary" })).not.toBeInTheDocument();
     // One summary for the metric cards, one for the Agent, provider, and
@@ -411,6 +412,7 @@ describe("UsageDashboard", () => {
     await waitFor(() => expect(fetchUsageSummaryMock).toHaveBeenCalledTimes(2));
     expect(fetchUsageSummaryMock).toHaveBeenCalledWith(expect.any(Object), {
       groupBy: ["agent"],
+      includeRuntime: true,
     });
     expect(fetchUsageSummaryMock).toHaveBeenCalledWith(expect.any(Object), {
       groupBy: ["provider", "model", "agent"],
@@ -424,6 +426,7 @@ describe("UsageDashboard", () => {
           from: null,
           to: null,
           group_by: options?.groupBy ?? [],
+          estimated_runtime_ms: 62000,
           rows:
             options?.groupBy?.[0] === "agent"
               ? [
@@ -456,6 +459,8 @@ describe("UsageDashboard", () => {
     const sessions = await screen.findByText("Sessions");
     const card = sessions.closest("[data-slot=card]");
     expect(card).toHaveTextContent("5");
+    expect(await screen.findByText("1m 2s")).toBeInTheDocument();
+    expect(screen.getByText(/Gaps over 5s/)).toBeInTheDocument();
   });
 
   it("applies several models and agents at once", async () => {

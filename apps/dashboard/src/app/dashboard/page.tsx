@@ -3,6 +3,7 @@
 import { EventSourceCells } from "./event-source-cells";
 import { TablePagination, pageSizeOptions } from "./table-pagination";
 import * as React from "react";
+import { formatRuntime } from "./runtime";
 import {
   keepPreviousData,
   type Query,
@@ -144,7 +145,8 @@ export function UsageDashboard() {
   // several providers and models and would be counted once for each.
   const summaryQuery = useQuery({
     queryKey: ["usage-summary", "table", query],
-    queryFn: () => fetchUsageSummary(query, { groupBy: ["agent"] }),
+    queryFn: () =>
+      fetchUsageSummary(query, { groupBy: ["agent"], includeRuntime: true }),
     // A refresh moves the range's end, which is a new query; keep the shown
     // numbers until it lands rather than blanking the cards.
     placeholderData: keepPreviousData,
@@ -317,6 +319,7 @@ export function UsageDashboard() {
         <MetricCards
           totals={totals}
           agentCount={agentCount}
+          runtimeMs={summaryQuery.data?.estimated_runtime_ms}
           activity={activityDays}
           live={live}
           loading={summaryQuery.isLoading}
@@ -754,6 +757,7 @@ function TokenTooltipRow({
 
 function MetricCards({
   totals,
+  runtimeMs,
   agentCount,
   activity,
   live,
@@ -761,6 +765,7 @@ function MetricCards({
   unavailable,
 }: {
   totals: UsageTotals;
+  runtimeMs?: number;
   agentCount: number;
   /** The range's days, for the small cards' trends. */
   activity: ActivityDay[];
@@ -770,10 +775,10 @@ function MetricCards({
   /** The summary failed, so there are no numbers to show. */
   unavailable: boolean;
 }) {
-  const { t, formatNumber } = useI18n();
+  const { t, formatNumber, locale } = useI18n();
   const cards: {
     label: string;
-    value: number;
+    value: number | string;
     detail?: React.ReactNode;
     trend?: "sessions" | "requests" | "agents";
     wide?: boolean;
@@ -784,6 +789,17 @@ function MetricCards({
       detail: <TokenBreakdown totals={totals} />,
       // Room for the breakdown's labels.
       wide: true,
+    },
+    {
+      label: t("dashboard.metric.runtime"),
+      value: runtimeMs === undefined ? "—" : formatRuntime(runtimeMs, locale),
+      detail: loading
+        ? null
+        : t(
+            runtimeMs === undefined
+              ? "dashboard.metric.runtimeMissing"
+              : "dashboard.metric.runtimeRule",
+          ),
     },
     {
       label: t("dashboard.metric.sessions"),
@@ -803,16 +819,22 @@ function MetricCards({
   ];
 
   return (
-    <div className="*:data-[slot=card]:from-ring/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="*:data-[slot=card]:from-ring/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
       {cards.map((card) => (
         <Card
           key={card.label}
-          className={cn("@container/card", card.wide && "xl:col-span-2")}
+          className={cn("@container/card", card.wide && "sm:col-span-2")}
         >
           <CardHeader>
             <CardDescription>{card.label}</CardDescription>
             <CardTitle className="text-2xl font-semibold tabular-nums @[300px]/card:text-3xl">
-              {unavailable ? "—" : loading ? "..." : formatNumber(card.value)}
+              {unavailable
+                ? "—"
+                : loading
+                  ? "..."
+                  : typeof card.value === "number"
+                    ? formatNumber(card.value)
+                    : card.value}
             </CardTitle>
             <CardAction>
               <Badge
