@@ -50,7 +50,9 @@ cumulative duration in the selected range. The horizontal axis lists Agents
 in descending order of runtime. Bar heights use the same linear scale from
 zero. Labels show elapsed time, and the legend shows each share of measured
 work. Omit missing and zero durations. Distinguish an empty result from
-events without a timed pair.
+events without a timed pair. Cap each bar at 40 CSS pixels even when
+filters leave a single Agent. Reserve at least 96 pixels per category for
+the Agent name and elapsed time, scrolling horizontally on narrow screens.
 
 Reuse the personal filters for time, Agent, OS, provider, model and session.
 Apply and reset affect only this chart. A single-side event selector would

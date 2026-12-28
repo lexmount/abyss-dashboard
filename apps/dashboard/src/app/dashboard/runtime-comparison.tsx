@@ -122,7 +122,7 @@ function RuntimeBars({ rows }: { rows: SummaryRow[] }) {
       <div className="min-w-0 overflow-x-auto">
         <ChartContainer
           className="h-64 w-full aspect-auto sm:h-72"
-          style={{ minWidth: 68 + bars.length * 110 }}
+          style={{ minWidth: 68 + bars.length * 96 }}
           config={{ elapsed: { label: t("dashboard.metric.runtime") } }}
         >
           <BarChart data={bars} margin={{ top: 36, right: 8, bottom: 4, left: 0 }}>
@@ -163,8 +163,8 @@ function RuntimeBars({ rows }: { rows: SummaryRow[] }) {
             />
             <Bar
               dataKey="elapsed"
-              maxBarSize={88}
-              radius={[6, 6, 0, 0]}
+              maxBarSize={40}
+              radius={[4, 4, 0, 0]}
               isAnimationActive={false}
             >
               <LabelList
