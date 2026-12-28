@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  fetchDailyActivity,
   fetchDailyTokenUsage,
   fetchRawEvents,
   fetchEventLocation,
   fetchSessionStructure,
   fetchUsageEvent,
   fetchUsageSummary,
+  listSessions,
   searchSessions,
   searchWithinSession,
 } from "@/api/usage";
@@ -13,6 +15,25 @@ import {
 describe("usage API", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("sends repeated OS choices to cards, charts, events and the session list", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      void input;
+      return Promise.resolve(jsonResponse({ rows: [], events: [], items: [] }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const query = { agentName: ["codex"], platform: ["macos", "windows"] };
+    await fetchUsageSummary(query, { includeRuntime: true });
+    await fetchDailyTokenUsage(query, "UTC");
+    await fetchDailyActivity(query, "UTC");
+    await fetchRawEvents(query);
+    await listSessions(query);
+    for (const [input] of fetchMock.mock.calls) {
+      const params = requestUrl(input).searchParams;
+      expect(params.getAll("platform")).toEqual(query.platform);
+      expect(params.getAll("agent_name")).toEqual(query.agentName);
+    }
   });
 
   it("requests summary rows with the table group-by dimensions by default", async () => {

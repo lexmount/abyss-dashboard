@@ -407,15 +407,15 @@ describe("UsageDashboard", () => {
     expect(await screen.findByText(/No timed request/)).toBeInTheDocument();
     expect(screen.queryByText("Agent Distribution")).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Summary" })).not.toBeInTheDocument();
-    // One summary for the metric cards, one for the Agent, provider, and
-    // model filters' choices.
+    // One summary for the metric cards and one for filter choices.
     await waitFor(() => expect(fetchUsageSummaryMock).toHaveBeenCalledTimes(2));
     expect(fetchUsageSummaryMock).toHaveBeenCalledWith(expect.any(Object), {
       groupBy: ["agent"],
       includeRuntime: true,
     });
     expect(fetchUsageSummaryMock).toHaveBeenCalledWith(expect.any(Object), {
-      groupBy: ["provider", "model", "agent"],
+      groupBy: ["provider", "model", "agent", "platform"],
+      limit: 100_000,
     });
   });
 
@@ -460,10 +460,11 @@ describe("UsageDashboard", () => {
     const card = sessions.closest("[data-slot=card]");
     expect(card).toHaveTextContent("5");
     expect(await screen.findByText("1m 2s")).toBeInTheDocument();
-    expect(screen.getByText(/Gaps over 5s/)).toBeInTheDocument();
+    expect(screen.getByText("Agent runtime")).toBeInTheDocument();
+    expect(screen.queryByText(/Gaps over 5s/)).not.toBeInTheDocument();
   });
 
-  it("applies several models and agents at once", async () => {
+  it("combines OS, model and Agent choices", async () => {
     Element.prototype.scrollIntoView = vi.fn();
     fetchUsageSummaryMock.mockImplementation(
       (_query: unknown, options?: { groupBy?: string[] }) =>
@@ -476,18 +477,21 @@ describe("UsageDashboard", () => {
               ...baseSummaryRow,
               agent_name: "codex",
               llm_model: "gpt-5",
+              platform: "macos",
               total_tokens: 30,
             },
             {
               ...baseSummaryRow,
               agent_name: "claude-desktop",
               llm_model: "gpt-5-mini",
+              platform: "linux",
               total_tokens: 20,
             },
             {
               ...baseSummaryRow,
               agent_name: "claude-code",
               llm_model: "o3",
+              platform: "windows",
               total_tokens: 10,
             },
           ],
@@ -524,12 +528,18 @@ describe("UsageDashboard", () => {
     await user.click(screen.getByRole("option", { name: "Claude Code" }));
     await user.click(screen.getByRole("option", { name: "Codex" }));
     await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("combobox", { name: "OS" }));
+    expect(screen.queryByRole("option", { name: "linux" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("option", { name: "macos" }));
+    await user.click(screen.getByRole("option", { name: "windows" }));
+    await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Apply" }));
 
     await waitFor(() =>
       expect(fetchRawEventsMock).toHaveBeenLastCalledWith(
         expect.objectContaining({
           model: ["gpt-5", "o3"],
+          platform: ["macos", "windows"],
           agentName: ["claude-code", "codex"],
           provider: [],
           sessionId: [],

@@ -79,6 +79,7 @@ import {
   agentChoices,
   modelChoices,
   providerChoices,
+  platformChoices,
   rowsOfAgents,
 } from "@/lib/usage-choices";
 import { createTimeRange, resolveTimeRange, type TimeRange } from "@/lib/time-range";
@@ -89,6 +90,7 @@ import { type ActivityDay, activityByDay, MetricTrend } from "./metric-trend";
 interface FilterDraft {
   time: TimeRange;
   agentNames: string[];
+  platforms: string[];
   sessionIds: string[];
   providers: string[];
   models: string[];
@@ -97,6 +99,7 @@ interface FilterDraft {
 
 const defaultNonDateFilters = {
   agentNames: [],
+  platforms: [],
   sessionIds: [],
   providers: [],
   models: [],
@@ -400,6 +403,7 @@ function isShownUsageQuery(query: Query): boolean {
 function nonTimeScope(filters: FilterDraft): Omit<UsageQuery, "from" | "to"> {
   return {
     agentName: filters.agentNames,
+    platform: filters.platforms,
     sessionId: filters.sessionIds,
     provider: filters.providers,
     model: filters.models,
@@ -427,8 +431,8 @@ function UsageFilters({ draft, onDraftChange, onApply, onReset }: UsageFiltersPr
     [draft.time],
   );
   const sessionScope = React.useMemo(
-    () => ({ ...timeScope, agentName: draft.agentNames }),
-    [timeScope, draft.agentNames],
+    () => ({ ...timeScope, agentName: draft.agentNames, platform: draft.platforms }),
+    [timeScope, draft.agentNames, draft.platforms],
   );
   // Session choices also follow the providers and models, so only sessions
   // that used one of them are offered.
@@ -436,14 +440,17 @@ function UsageFilters({ draft, onDraftChange, onApply, onReset }: UsageFiltersPr
     () => ({ ...sessionScope, provider: draft.providers, model: draft.models }),
     [sessionScope, draft.providers, draft.models],
   );
-  // Agent, provider, and model choices come from the data in the time scope,
+  // Agent, OS, provider, and model choices come from the data in the time scope,
   // so every Agent the backend reports and custom gateways are listed. Picking
   // Agents narrows the providers and models, and picking providers narrows the
   // models to the ones they served. No choice hides its own alternatives.
   const choicesQuery = useQuery({
     queryKey: ["usage-models", "dashboard-filters", timeScope],
     queryFn: () =>
-      fetchUsageSummary(timeScope, { groupBy: ["provider", "model", "agent"] }),
+      fetchUsageSummary(timeScope, {
+        groupBy: ["provider", "model", "agent", "platform"],
+        limit: 100_000,
+      }),
     staleTime: 60_000,
   });
   const choiceRows = React.useMemo(
@@ -458,25 +465,32 @@ function UsageFilters({ draft, onDraftChange, onApply, onReset }: UsageFiltersPr
     () => rowsOfAgents(choiceRows, draft.agentNames),
     [choiceRows, draft.agentNames],
   );
+  const platformRows = React.useMemo(
+    () =>
+      draft.platforms.length > 0
+        ? agentRows.filter((row) => draft.platforms.includes(row.platform ?? ""))
+        : agentRows,
+    [agentRows, draft.platforms],
+  );
   const providerOptions = React.useMemo(
-    () => asFilterOptions(providerChoices(agentRows, draft.providers)),
-    [agentRows, draft.providers],
+    () => asFilterOptions(providerChoices(platformRows, draft.providers)),
+    [platformRows, draft.providers],
   );
   const modelOptions = React.useMemo(
     () =>
       asFilterOptions(
         modelChoices(
           draft.providers.length > 0
-            ? agentRows.filter(
+            ? platformRows.filter(
                 (row) =>
                   row.llm_provider !== undefined &&
                   draft.providers.includes(row.llm_provider),
               )
-            : agentRows,
+            : platformRows,
           draft.models,
         ),
       ),
-    [agentRows, draft.providers, draft.models],
+    [platformRows, draft.providers, draft.models],
   );
   return (
     <Card>
@@ -494,7 +508,7 @@ function UsageFilters({ draft, onDraftChange, onApply, onReset }: UsageFiltersPr
         </CardAction>
       </CardHeader>
       <CardContent
-        className="dashboard-filter-grid grid gap-4"
+        className="dashboard-filter-grid grid gap-4 xl:grid-cols-7! xl:data-[time-range=custom]:grid-cols-3! 2xl:data-[time-range=custom]:grid-cols-[minmax(0,1fr)_12rem_12rem_repeat(6,minmax(0,1fr))]!"
         data-testid="usage-filters-grid"
         data-time-range={draft.time.preset}
       >
@@ -505,6 +519,14 @@ function UsageFilters({ draft, onDraftChange, onApply, onReset }: UsageFiltersPr
             options={agentOptions}
             value={draft.agentNames}
             onChange={(agentNames) => update("agentNames", agentNames)}
+          />
+        </Field>
+        <Field label={t("dashboard.filters.platform")}>
+          <MultiSelectFilter
+            label={t("dashboard.filters.platform")}
+            options={asFilterOptions(platformChoices(agentRows, draft.platforms))}
+            value={draft.platforms}
+            onChange={(value) => update("platforms", value)}
           />
         </Field>
         <Field label={t("common.provider")}>
@@ -793,13 +815,10 @@ function MetricCards({
     {
       label: t("dashboard.metric.runtime"),
       value: runtimeMs === undefined ? "—" : formatRuntime(runtimeMs, locale),
-      detail: loading
-        ? null
-        : t(
-            runtimeMs === undefined
-              ? "dashboard.metric.runtimeMissing"
-              : "dashboard.metric.runtimeRule",
-          ),
+      detail:
+        !loading && runtimeMs === undefined
+          ? t("dashboard.metric.runtimeMissing")
+          : null,
     },
     {
       label: t("dashboard.metric.sessions"),

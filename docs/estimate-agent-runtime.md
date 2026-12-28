@@ -9,7 +9,7 @@ can mostly be time spent waiting for the next prompt.
 The personal dashboard requests `include_runtime=true` on its full usage
 summary. The optional top-level `estimated_runtime_ms` covers **all** matching
 events before grouping or limiting rows. Both sides must pass the same owner,
-time (inclusive start, exclusive end), session, Agent, provider and model
+time (inclusive start, exclusive end), session, Agent, operating system, provider and model
 filters. A single-side filter cannot supply a pair.
 
 Within one stored session, one request and one later response with the same
@@ -27,12 +27,21 @@ There is no new collector, payload or permission requirement.
 
 ## Dashboard
 
-Show the duration and its estimation rule alongside the existing metrics.
-The table summary already follows the applied filters and refresh lifecycle.
-Only that request opts in, leaving daily series, filter choices and event
-pagination alone. A missing field (including from an older API) renders as a
-dash. Preserve loading and failure states. No shared UI package change is
-needed.
+Show **Agent runtime** alongside the existing metrics. Keep the live badge
+and duration, without explanatory text below the number. An unavailable
+estimate has a dash and the missing-pair message. Preserve loading and
+failure states. Only the personal metrics request opts in to timing.
+
+## Operating system filter
+
+Add the platform dimension to the existing choice query. It supplies the
+actual OS values without requesting host names or OS versions. Choices
+follow the time range and selected Agents, retaining any previous selection.
+Apply sends repeated `platform` parameters to the summary, daily series,
+recent events and session list. Reset clears them. The session picker also
+checks the platform of supplemental search suggestions before displaying
+them. The search index and its page size are unchanged. No shared UI
+package change is needed.
 
 ## Delivery and evidence
 

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Input, Popover, PopoverContent, PopoverTrigger } from "@lexmount.com/abyss-ui";
 import {
   listSessions,
+  filterValueList,
   searchSessions,
   type EntryLabel,
   type SessionListItem,
@@ -41,7 +42,10 @@ interface SessionPickerProps {
   value: readonly string[];
   onChange: (sessionIds: string[]) => void;
   /** Filters the choices follow, so they match the rest of the dashboard. */
-  scope: Pick<SessionListQuery, "from" | "to" | "agentName" | "provider" | "model">;
+  scope: Pick<
+    SessionListQuery,
+    "from" | "to" | "agentName" | "platform" | "provider" | "model"
+  >;
 }
 
 /**
@@ -78,6 +82,7 @@ export function SessionPicker({ value, onChange, scope }: SessionPickerProps) {
         from: scope.from,
         to: scope.to,
         agentName: scope.agentName,
+        platform: scope.platform,
         provider: scope.provider,
         model: scope.model,
         pageSize: listPageSize,
@@ -115,9 +120,16 @@ export function SessionPicker({ value, onChange, scope }: SessionPickerProps) {
     if (needle.length === 0) {
       return listed;
     }
+    // Full-text hits include their authoritative platform. Keep suggestions
+    // in the same OS scope as the paged session list.
+    const platforms = filterValueList(scope.platform);
     const seen = new Set(listed.map((choice) => choice.sessionPk));
     const searched = (searchQuery.data?.items ?? [])
-      .filter((item) => !seen.has(item.session_pk))
+      .filter(
+        (item) =>
+          !seen.has(item.session_pk) &&
+          (platforms.length === 0 || platforms.includes(item.platform)),
+      )
       .map<SessionChoice>((item) => ({
         sessionPk: item.session_pk,
         sessionId: item.session_id,
@@ -126,7 +138,7 @@ export function SessionPicker({ value, onChange, scope }: SessionPickerProps) {
         title: item.title,
       }));
     return [...listed, ...searched];
-  }, [keyword, listQuery.data, searchQuery.data]);
+  }, [keyword, listQuery.data, searchQuery.data, scope.platform]);
 
   // Index 0 is the "all sessions" entry; options follow it.
   const entryCount = options.length + 1;

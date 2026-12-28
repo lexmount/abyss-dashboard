@@ -191,6 +191,7 @@ export interface SearchFragmentSegment {
 export interface UsageQuery {
   from?: string;
   to?: string;
+  platform?: FilterValues;
   agentName?: FilterValues;
   sessionId?: FilterValues;
   provider?: FilterValues;
@@ -463,6 +464,7 @@ export function fetchUsageEvent(eventPk: string): Promise<UsageEvent> {
 export interface SessionListQuery {
   from?: string;
   to?: string;
+  platform?: FilterValues;
   agentName?: FilterValues;
   provider?: FilterValues;
   model?: FilterValues;
@@ -502,6 +504,7 @@ export function listSessions(query: SessionListQuery): Promise<SessionListRespon
   const params = new URLSearchParams();
   append(params, "from", query.from);
   append(params, "to", query.to);
+  appendAll(params, "platform", query.platform);
   appendAll(params, "agent_name", query.agentName);
   appendAll(params, "llm_provider", query.provider);
   appendAll(params, "llm_model", query.model);
@@ -585,6 +588,7 @@ function usageParams(query: UsageQuery): URLSearchParams {
   const params = new URLSearchParams();
   append(params, "from", query.from);
   append(params, "to", query.to);
+  appendAll(params, "platform", query.platform);
   appendAll(params, "agent_name", query.agentName);
   appendAll(params, "session_id", query.sessionId);
   appendAll(params, "llm_provider", query.provider);
