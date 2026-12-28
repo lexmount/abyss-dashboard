@@ -41,15 +41,16 @@ field is omitted. No new collector, payload or permission is required.
 Show **Agent runtime** alongside the existing metrics. Keep the live badge
 and duration, without explanatory text below the number. An unavailable
 estimate has a dash and the missing-pair message. Preserve loading and
-failure states. Personal metrics and the runtime treemap opt in to timing.
+failure states. Personal metrics and the runtime chart opt in to timing.
 
-## Runtime treemap
+## Runtime by Agent
 
-The personal `/comparison` page compares cumulative time by Agent in a
-treemap. The area of each tile represents that Agent's share of measured
-time. A sorted legend shows durations and percentages even when the tile
-is too small for a label. Skip missing and zero durations. When no interval
-is available, distinguish an empty result from events without a timed pair.
+On the personal `/comparison` page, one vertical bar per Agent shows the
+cumulative duration in the selected range. The horizontal axis lists Agents
+in descending order of runtime. Bar heights use the same linear scale from
+zero. Labels show elapsed time, and the legend shows each share of measured
+work. Omit missing and zero durations. Distinguish an empty result from
+events without a timed pair.
 
 Reuse the personal filters for time, Agent, OS, provider, model and session.
 Apply and reset affect only this chart. A single-side event selector would

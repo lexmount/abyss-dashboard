@@ -16,3 +16,21 @@ export function formatRuntime(milliseconds: number, locale: string): string {
     " ",
   );
 }
+
+/** Use one unit for every tick and bar, including sub-second comparisons. */
+export function runtimeAxis(maxMs: number, locale: string) {
+  const [divisor, unit]: [number, string] =
+    maxMs >= 3600000
+      ? [3600000, "hour"]
+      : maxMs >= 60000
+        ? [60000, "minute"]
+        : maxMs >= 1000
+          ? [1000, "second"]
+          : [1, "millisecond"];
+  const ticks = new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit,
+    unitDisplay: "narrow",
+  });
+  return { divisor, formatTick: ticks.format };
+}

@@ -1,12 +1,18 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ResponsiveContainer, Treemap } from "recharts";
-import { UsageChartState, type UsageComparisonLabels } from "@lexmount.com/abyss-ui";
+import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  UsageChartState,
+  type UsageComparisonLabels,
+} from "@lexmount.com/abyss-ui";
 import { fetchUsageSummary, type SummaryRow } from "@/api/usage";
 import { useI18n } from "@/hooks/use-i18n";
 import { agentDisplayName } from "@/lib/agents";
 import { resolveTimeRange } from "@/lib/time-range";
-import { formatRuntime } from "./runtime";
+import { formatRuntime, runtimeAxis } from "./runtime";
 import {
   createDefaultFilters,
   nonTimeScope,
@@ -57,14 +63,14 @@ export function RuntimeComparison({ labels }: { labels: UsageComparisonLabels })
             onRetry: () => void summary.refetch(),
           }}
         >
-          <RuntimeTreemap rows={summary.data?.rows ?? []} />
+          <RuntimeBars rows={summary.data?.rows ?? []} />
         </UsageChartState>
       }
     />
   );
 }
 
-function RuntimeTreemap({ rows }: { rows: SummaryRow[] }) {
+function RuntimeBars({ rows }: { rows: SummaryRow[] }) {
   const { locale, t } = useI18n();
   const [highlight, setHighlight] = useState<string>();
   const measured = rows
@@ -97,95 +103,99 @@ function RuntimeTreemap({ rows }: { rows: SummaryRow[] }) {
     style: "percent",
     maximumFractionDigits: 1,
   });
-  const tiles = measured.map((item, index) => ({
+  const { divisor, formatTick } = runtimeAxis(measured[0].value, locale);
+  const bars = measured.map((item, index) => ({
     ...item,
+    elapsed: item.value / divisor,
     duration: formatRuntime(item.value, locale),
-    share: percent.format(item.value / sum),
-    color: "color-mix(in srgb, var(--chart-" + ((index % 5) + 1) + ") 76%, #17132e)",
+    share:
+      item.value / sum < 0.0005
+        ? "<" + percent.format(0.001)
+        : percent.format(item.value / sum),
+    fill: "var(--chart-" + ((index % 5) + 1) + ")",
+    fillOpacity: !highlight || highlight === item.agent ? 1 : 0.45,
   }));
 
   return (
     <div className="grid min-w-0 items-center gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,28%)]">
-      <div
-        aria-hidden="true"
-        className="h-60 min-w-0 sm:h-72"
-        onMouseLeave={() => setHighlight(undefined)}
-      >
-        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <Treemap
-            data={tiles}
-            dataKey="value"
-            nameKey="name"
-            isAnimationActive={false}
-            content={({ depth, index, x, y, width, height }) => {
-              const tile = tiles[index];
-              if (depth !== 1 || !tile) return <g />;
-              return (
-                <g
-                  opacity={!highlight || highlight === tile.agent ? 1 : 0.55}
-                  onMouseEnter={() => setHighlight(tile.agent)}
-                >
-                  <title>
-                    {tile.name} · {tile.duration} · {tile.share}
-                  </title>
-                  <rect
-                    x={x}
-                    y={y}
-                    width={width}
-                    height={height}
-                    rx={8}
-                    fill={tile.color}
-                    stroke="var(--card)"
-                    strokeWidth={3}
-                  />
-                  {width >= 74 && height >= 56 && (
-                    <foreignObject
-                      x={x}
-                      y={y}
-                      width={width}
-                      height={height}
-                      pointerEvents="none"
-                    >
-                      <div className="flex h-full flex-col items-center justify-center px-1 text-center text-white">
-                        <span
-                          className="w-full truncate font-medium"
-                          style={{ fontSize: width < 120 ? 12 : 14 }}
-                        >
-                          {tile.name}
-                        </span>
-                        <span className="w-full truncate text-lg font-semibold tabular-nums">
-                          {tile.duration}
-                        </span>
-                      </div>
-                    </foreignObject>
+      {/* Keep columns readable on small screens without widening the page. */}
+      <div className="min-w-0 overflow-x-auto">
+        <ChartContainer
+          className="h-64 w-full aspect-auto sm:h-72"
+          style={{ minWidth: 68 + bars.length * 110 }}
+          config={{ elapsed: { label: t("dashboard.metric.runtime") } }}
+        >
+          <BarChart data={bars} margin={{ top: 28, right: 8, bottom: 4, left: 0 }}>
+            <CartesianGrid vertical={false} strokeDasharray="3 3" />
+            <XAxis
+              dataKey="name"
+              tickLine={false}
+              axisLine={false}
+              interval={0}
+              tickMargin={10}
+              tickFormatter={(name: string) => {
+                const chars = Array.from(name);
+                return chars.length > 14 ? chars.slice(0, 12).join("") + "…" : name;
+              }}
+            />
+            <YAxis
+              domain={[0, "auto"]}
+              width={60}
+              tickMargin={8}
+              tickLine={false}
+              axisLine={false}
+              tickFormatter={formatTick}
+            />
+            <ChartTooltip
+              cursor={{ fillOpacity: 0.45 }}
+              content={
+                <ChartTooltipContent
+                  labelClassName="max-w-48 break-all"
+                  formatter={(_, __, item) => (
+                    <span className="tabular-nums">
+                      {String(item.payload?.duration)} · {String(item.payload?.share)}
+                    </span>
                   )}
-                </g>
-              );
-            }}
-          />
-        </ResponsiveContainer>
+                />
+              }
+            />
+            <Bar
+              dataKey="elapsed"
+              maxBarSize={88}
+              radius={[6, 6, 0, 0]}
+              isAnimationActive={false}
+            >
+              <LabelList
+                dataKey="duration"
+                position="top"
+                offset={8}
+                fill="var(--foreground)"
+                fontWeight={600}
+              />
+            </Bar>
+          </BarChart>
+        </ChartContainer>
       </div>
-      {/* Keep every measurement readable, even for sub-pixel tiles. */}
       <ul
         className="max-h-72 min-w-0 divide-y overflow-auto text-sm"
         aria-label={t("dashboard.metric.runtime")}
         onMouseLeave={() => setHighlight(undefined)}
       >
-        {tiles.map((tile) => (
+        {bars.map((bar) => (
           <li
-            key={tile.agent}
+            key={bar.agent}
             className="flex items-center gap-2 py-3"
-            onMouseEnter={() => setHighlight(tile.agent)}
+            onMouseEnter={() => setHighlight(bar.agent)}
           >
             <span
               aria-hidden="true"
               className="size-2.5 shrink-0 rounded-sm"
-              style={{ background: tile.color }}
+              style={{ background: bar.fill }}
             />
-            <span className="min-w-0 flex-1 break-all">{tile.name}</span>
-            <span className="font-medium tabular-nums">{tile.duration}</span>
+            <span className="min-w-0 flex-1 break-all">{bar.name}</span>
+            <span className="font-medium tabular-nums">{bar.duration}</span>
             <span className="text-muted-foreground w-14 text-right text-xs tabular-nums">
-              {tile.share}
+              {bar.share}
             </span>
           </li>
         ))}
