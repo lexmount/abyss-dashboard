@@ -819,15 +819,15 @@ function MetricCards({
   ];
 
   return (
-    <div className="*:data-[slot=card]:from-ring/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
+    <div className="*:data-[slot=card]:from-ring/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.9fr_1.35fr_repeat(3,minmax(0,1fr))]">
       {cards.map((card) => (
         <Card
           key={card.label}
-          className={cn("@container/card", card.wide && "sm:col-span-2")}
+          className={cn("@container/card", card.wide && "sm:col-span-2 xl:col-span-1")}
         >
-          <CardHeader>
+          <CardHeader className="px-4 @[220px]/card:px-6">
             <CardDescription>{card.label}</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums @[300px]/card:text-3xl">
+            <CardTitle className="col-span-full text-2xl font-semibold tabular-nums @[300px]/card:text-3xl">
               {unavailable
                 ? "—"
                 : loading
@@ -836,7 +836,7 @@ function MetricCards({
                     ? formatNumber(card.value)
                     : card.value}
             </CardTitle>
-            <CardAction>
+            <CardAction className="row-span-1">
               <Badge
                 variant="outline"
                 data-live={live}
@@ -858,7 +858,7 @@ function MetricCards({
               </Badge>
             </CardAction>
           </CardHeader>
-          <CardContent className="text-muted-foreground flex flex-1 flex-col gap-3 text-sm">
+          <CardContent className="text-muted-foreground flex flex-1 flex-col gap-3 px-4 text-sm @[220px]/card:px-6">
             {unavailable ? t("dashboard.sectionUnavailable") : card.detail}
             {!unavailable && card.trend && activity.length > 1 ? (
               <div className="relative min-h-10 flex-1">
