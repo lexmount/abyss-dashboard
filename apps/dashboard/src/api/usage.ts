@@ -462,6 +462,7 @@ export function fetchUsageEvent(eventPk: string): Promise<UsageEvent> {
 }
 
 export interface SessionListQuery {
+  sessionPk?: readonly string[];
   from?: string;
   to?: string;
   platform?: FilterValues;
@@ -504,6 +505,7 @@ export function listSessions(query: SessionListQuery): Promise<SessionListRespon
   const params = new URLSearchParams();
   append(params, "from", query.from);
   append(params, "to", query.to);
+  appendAll(params, "session_pk", query.sessionPk);
   appendAll(params, "platform", query.platform);
   appendAll(params, "agent_name", query.agentName);
   appendAll(params, "llm_provider", query.provider);

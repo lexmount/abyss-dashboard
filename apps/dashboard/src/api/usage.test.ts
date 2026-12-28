@@ -28,7 +28,10 @@ describe("usage API", () => {
     await fetchDailyTokenUsage(query, "UTC");
     await fetchDailyActivity(query, "UTC");
     await fetchRawEvents(query);
-    await listSessions(query);
+    await listSessions({ ...query, sessionPk: ["first", "second"] });
+    expect(
+      requestUrl(fetchMock.mock.calls.at(-1)?.[0]).searchParams.getAll("session_pk"),
+    ).toEqual(["first", "second"]);
     for (const [input] of fetchMock.mock.calls) {
       const params = requestUrl(input).searchParams;
       expect(params.getAll("platform")).toEqual(query.platform);

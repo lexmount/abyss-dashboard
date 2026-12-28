@@ -38,9 +38,12 @@ Add the platform dimension to the existing choice query. It supplies the
 actual OS values without requesting host names or OS versions. Choices
 follow the time range and selected Agents, retaining any previous selection.
 Apply sends repeated `platform` parameters to the summary, daily series,
-recent events and session list. Reset clears them. The session picker also
-checks the platform of supplemental search suggestions before displaying
-them. The search index and its page size are unchanged. No shared UI
+recent events and session list. Reset clears them. Sessions can change
+devices. With an OS selected, the picker verifies each page of supplemental
+search suggestions with one scoped session list request using their
+`session_pk` values. The latest session device alone cannot tell which
+systems were active in a past window. The search index and page size are
+unchanged. No shared UI
 package change is needed.
 
 ## Delivery and evidence
