@@ -14,6 +14,7 @@ import {
   type ComparisonDimension,
 } from "@lexmount.com/abyss-ui";
 import { TimeRangeField } from "@/components/time-range-field";
+import { RuntimeComparison } from "./runtime-comparison";
 import { fetchJson } from "@/api/http";
 import { useI18n } from "@/hooks/use-i18n";
 
@@ -126,6 +127,7 @@ export function ComparisonDashboard({
         labels={labels}
         locale={locale}
       />
+      {scope === "mine" && enabled && <RuntimeComparison labels={labels} />}
       <UsageActivityHeatmap
         filters={activityFilters}
         onChange={setActivityFilters}

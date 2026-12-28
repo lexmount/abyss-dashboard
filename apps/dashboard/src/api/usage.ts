@@ -6,10 +6,14 @@ export interface SummaryResponse {
   to: string | null;
   group_by: string[];
   rows: SummaryRow[];
+  /** All matching sessions before the row limit. Absent without a timed call. */
+  estimated_runtime_ms?: number;
   next_page_token: string | null;
 }
 
 export interface SummaryRow {
+  /** Available with include_runtime and a single Agent grouping. */
+  estimated_runtime_ms?: number;
   day?: string;
   user_id?: string;
   user_name?: string;
@@ -189,6 +193,7 @@ export interface SearchFragmentSegment {
 export interface UsageQuery {
   from?: string;
   to?: string;
+  platform?: FilterValues;
   agentName?: FilterValues;
   sessionId?: FilterValues;
   provider?: FilterValues;
@@ -197,6 +202,7 @@ export interface UsageQuery {
 }
 
 export interface SummaryRequestOptions {
+  includeRuntime?: boolean;
   groupBy?: string[];
   limit?: number;
 }
@@ -210,6 +216,7 @@ export function fetchUsageSummary(
   options: SummaryRequestOptions = {},
 ): Promise<SummaryResponse> {
   const params = usageParams(query);
+  if (options.includeRuntime) params.set("include_runtime", "true");
   params.set("group_by", (options.groupBy ?? defaultSummaryGroupBy).join(","));
   params.set("limit", (options.limit ?? summaryFetchLimit).toString());
   return fetchJson<SummaryResponse>(`/api/v1/agent-usage/summary?${params}`);
@@ -457,8 +464,10 @@ export function fetchUsageEvent(eventPk: string): Promise<UsageEvent> {
 }
 
 export interface SessionListQuery {
+  sessionPk?: readonly string[];
   from?: string;
   to?: string;
+  platform?: FilterValues;
   agentName?: FilterValues;
   provider?: FilterValues;
   model?: FilterValues;
@@ -498,6 +507,8 @@ export function listSessions(query: SessionListQuery): Promise<SessionListRespon
   const params = new URLSearchParams();
   append(params, "from", query.from);
   append(params, "to", query.to);
+  appendAll(params, "session_pk", query.sessionPk);
+  appendAll(params, "platform", query.platform);
   appendAll(params, "agent_name", query.agentName);
   appendAll(params, "llm_provider", query.provider);
   appendAll(params, "llm_model", query.model);
@@ -581,6 +592,7 @@ function usageParams(query: UsageQuery): URLSearchParams {
   const params = new URLSearchParams();
   append(params, "from", query.from);
   append(params, "to", query.to);
+  appendAll(params, "platform", query.platform);
   appendAll(params, "agent_name", query.agentName);
   appendAll(params, "session_id", query.sessionId);
   appendAll(params, "llm_provider", query.provider);

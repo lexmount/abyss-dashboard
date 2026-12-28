@@ -5,11 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "@/contexts/i18n-context";
 import { SessionPicker } from "./session-picker";
 
-const { listSessionsMock } = vi.hoisted(() => ({ listSessionsMock: vi.fn() }));
+const { listSessionsMock, searchMock } = vi.hoisted(() => ({
+  listSessionsMock: vi.fn(),
+  searchMock: vi.fn(),
+}));
 
 vi.mock("@/api/usage", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/usage")>();
-  return { ...actual, listSessions: listSessionsMock };
+  return { ...actual, listSessions: listSessionsMock, searchSessions: searchMock };
 });
 
 describe("SessionPicker titles", () => {
@@ -17,6 +20,7 @@ describe("SessionPicker titles", () => {
     window.localStorage.setItem("abyss-ui-language", "en");
     // jsdom has no layout, so keyboard scrolling is a no-op here.
     Element.prototype.scrollIntoView = vi.fn();
+    searchMock.mockResolvedValue({ items: [] });
     listSessionsMock.mockResolvedValue({
       total_sessions: 2,
       page: 1,
@@ -32,6 +36,42 @@ describe("SessionPicker titles", () => {
   afterEach(() => {
     cleanup();
     listSessionsMock.mockReset();
+    searchMock.mockReset();
+  });
+
+  it("checks past OS membership for search hits instead of the latest device", async () => {
+    const moved = listItem("moved", "Earlier device", null);
+    listSessionsMock
+      .mockResolvedValueOnce({ items: [] })
+      .mockResolvedValue({ items: [moved] });
+    searchMock.mockResolvedValue({
+      items: [
+        { ...moved, platform: "windows" },
+        listItem("outside", "Outside window", null),
+      ],
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider>
+          <SessionPicker
+            value={[]}
+            onChange={vi.fn()}
+            scope={{ platform: ["macos"] }}
+          />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "Session" }));
+    await userEvent.type(screen.getByRole("textbox"), "retry");
+    expect(await screen.findByText("Earlier device")).toBeVisible();
+    expect(screen.queryByText("Outside window")).not.toBeInTheDocument();
+    expect(listSessionsMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        platform: ["macos"],
+        sessionPk: ["moved-pk", "outside-pk"],
+        pageSize: 2,
+      }),
+    );
   });
 
   it("names sessions by their captured title and filters on it", async () => {

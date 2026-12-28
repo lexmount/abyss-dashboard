@@ -4,6 +4,7 @@ import * as React from "react";
 import { Input, Popover, PopoverContent, PopoverTrigger } from "@lexmount.com/abyss-ui";
 import {
   listSessions,
+  filterValueList,
   searchSessions,
   type EntryLabel,
   type SessionListItem,
@@ -41,7 +42,10 @@ interface SessionPickerProps {
   value: readonly string[];
   onChange: (sessionIds: string[]) => void;
   /** Filters the choices follow, so they match the rest of the dashboard. */
-  scope: Pick<SessionListQuery, "from" | "to" | "agentName" | "provider" | "model">;
+  scope: Pick<
+    SessionListQuery,
+    "from" | "to" | "agentName" | "platform" | "provider" | "model"
+  >;
 }
 
 /**
@@ -78,6 +82,7 @@ export function SessionPicker({ value, onChange, scope }: SessionPickerProps) {
         from: scope.from,
         to: scope.to,
         agentName: scope.agentName,
+        platform: scope.platform,
         provider: scope.provider,
         model: scope.model,
         pageSize: listPageSize,
@@ -87,16 +92,23 @@ export function SessionPicker({ value, onChange, scope }: SessionPickerProps) {
   });
   const searchQuery = useQuery({
     queryKey: ["session-options", "search", scope, debouncedKeyword],
-    queryFn: () =>
-      searchSessions({
+    queryFn: async () => {
+      const { items } = await searchSessions({
+        ...scope,
         q: debouncedKeyword,
-        from: scope.from,
-        to: scope.to,
-        agentName: scope.agentName,
-        provider: scope.provider,
-        model: scope.model,
         pageSize: searchPageSize,
-      }),
+      });
+      if (!items.length || !filterValueList(scope.platform).length) return items;
+      // A session can move. Validate the search page against events on the
+      // selected OS in this time range, preserving the search result order.
+      const matches = await listSessions({
+        ...scope,
+        sessionPk: items.map((item) => item.session_pk),
+        pageSize: items.length,
+      });
+      const allowed = new Set(matches.items.map((item) => item.session_pk));
+      return items.filter((item) => allowed.has(item.session_pk));
+    },
     enabled: open && debouncedKeyword.length > 0,
     staleTime: 30_000,
   });
@@ -116,7 +128,7 @@ export function SessionPicker({ value, onChange, scope }: SessionPickerProps) {
       return listed;
     }
     const seen = new Set(listed.map((choice) => choice.sessionPk));
-    const searched = (searchQuery.data?.items ?? [])
+    const searched = (searchQuery.data ?? [])
       .filter((item) => !seen.has(item.session_pk))
       .map<SessionChoice>((item) => ({
         sessionPk: item.session_pk,

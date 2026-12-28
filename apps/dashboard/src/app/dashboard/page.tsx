@@ -3,6 +3,7 @@
 import { EventSourceCells } from "./event-source-cells";
 import { TablePagination, pageSizeOptions } from "./table-pagination";
 import * as React from "react";
+import { formatRuntime } from "./runtime";
 import {
   keepPreviousData,
   type Query,
@@ -11,7 +12,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { RotateCcw, Search } from "lucide-react";
 import {
   type ActiveDotProps,
   Area,
@@ -34,7 +34,6 @@ import {
 } from "@/api/usage";
 import { BaseLayout } from "@/components/layouts/base-layout";
 import { Badge } from "@lexmount.com/abyss-ui";
-import { Button } from "@lexmount.com/abyss-ui";
 import {
   Card,
   CardAction,
@@ -49,14 +48,6 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@lexmount.com/abyss-ui";
-import { Label } from "@lexmount.com/abyss-ui";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@lexmount.com/abyss-ui";
 import {
   Table,
   TableBody,
@@ -67,40 +58,19 @@ import {
 } from "@lexmount.com/abyss-ui";
 import { ToggleGroup, ToggleGroupItem } from "@lexmount.com/abyss-ui";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@lexmount.com/abyss-ui";
-import { asFilterOptions, MultiSelectFilter } from "@/components/multi-select-filter";
 import { QueryErrorBanner } from "@/components/query-error";
 import { LiveControl } from "@/components/live-control";
-import { SessionPicker } from "@/components/session-picker";
-import { TimeRangeField } from "@/components/time-range-field";
 import { useI18n } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
+import { UsageFilters } from "./usage-filters";
 import {
-  agentChoices,
-  modelChoices,
-  providerChoices,
-  rowsOfAgents,
-} from "@/lib/usage-choices";
-import { createTimeRange, resolveTimeRange, type TimeRange } from "@/lib/time-range";
-import { agentDisplayName, agentFilterOptions } from "@/lib/agents";
+  createDefaultFilters,
+  nonTimeScope,
+  type FilterDraft,
+} from "./usage-dashboard-model";
+import { resolveTimeRange } from "@/lib/time-range";
+import { agentDisplayName } from "@/lib/agents";
 import { type ActivityDay, activityByDay, MetricTrend } from "./metric-trend";
-
-/** Each list matches any of its values; an empty list matches everything. */
-interface FilterDraft {
-  time: TimeRange;
-  agentNames: string[];
-  sessionIds: string[];
-  providers: string[];
-  models: string[];
-  eventType: string;
-}
-
-const defaultNonDateFilters = {
-  agentNames: [],
-  sessionIds: [],
-  providers: [],
-  models: [],
-  eventType: "all",
-} satisfies Omit<FilterDraft, "time">;
 
 const tokenChartRangeOptions = [
   { value: "7d", days: 7, labelKey: "dashboard.tokenChart.range7Days" },
@@ -144,7 +114,8 @@ export function UsageDashboard() {
   // several providers and models and would be counted once for each.
   const summaryQuery = useQuery({
     queryKey: ["usage-summary", "table", query],
-    queryFn: () => fetchUsageSummary(query, { groupBy: ["agent"] }),
+    queryFn: () =>
+      fetchUsageSummary(query, { groupBy: ["agent"], includeRuntime: true }),
     // A refresh moves the range's end, which is a new query; keep the shown
     // numbers until it lands rather than blanking the cards.
     placeholderData: keepPreviousData,
@@ -317,6 +288,7 @@ export function UsageDashboard() {
         <MetricCards
           totals={totals}
           agentCount={agentCount}
+          runtimeMs={summaryQuery.data?.estimated_runtime_ms}
           activity={activityDays}
           live={live}
           loading={summaryQuery.isLoading}
@@ -392,169 +364,6 @@ const choiceQueryRoots = new Set(["usage-models", "session-options"]);
 
 function isShownUsageQuery(query: Query): boolean {
   return isUsageQuery(query) && !choiceQueryRoots.has(String(query.queryKey[0]));
-}
-
-function nonTimeScope(filters: FilterDraft): Omit<UsageQuery, "from" | "to"> {
-  return {
-    agentName: filters.agentNames,
-    sessionId: filters.sessionIds,
-    provider: filters.providers,
-    model: filters.models,
-    eventType: filters.eventType === "all" ? "" : filters.eventType,
-  };
-}
-
-interface UsageFiltersProps {
-  draft: FilterDraft;
-  onDraftChange: (draft: FilterDraft) => void;
-  onApply: () => void;
-  onReset: () => void;
-}
-
-function UsageFilters({ draft, onDraftChange, onApply, onReset }: UsageFiltersProps) {
-  const { t } = useI18n();
-  const update = <Field extends keyof FilterDraft>(
-    field: Field,
-    value: FilterDraft[Field],
-  ): void => {
-    onDraftChange({ ...draft, [field]: value });
-  };
-  const timeScope = React.useMemo(
-    () => resolveTimeRange(draft.time, undefined, "calendar"),
-    [draft.time],
-  );
-  const sessionScope = React.useMemo(
-    () => ({ ...timeScope, agentName: draft.agentNames }),
-    [timeScope, draft.agentNames],
-  );
-  // Session choices also follow the providers and models, so only sessions
-  // that used one of them are offered.
-  const pickerScope = React.useMemo(
-    () => ({ ...sessionScope, provider: draft.providers, model: draft.models }),
-    [sessionScope, draft.providers, draft.models],
-  );
-  // Agent, provider, and model choices come from the data in the time scope,
-  // so every Agent the backend reports and custom gateways are listed. Picking
-  // Agents narrows the providers and models, and picking providers narrows the
-  // models to the ones they served. No choice hides its own alternatives.
-  const choicesQuery = useQuery({
-    queryKey: ["usage-models", "dashboard-filters", timeScope],
-    queryFn: () =>
-      fetchUsageSummary(timeScope, { groupBy: ["provider", "model", "agent"] }),
-    staleTime: 60_000,
-  });
-  const choiceRows = React.useMemo(
-    () => choicesQuery.data?.rows ?? [],
-    [choicesQuery.data?.rows],
-  );
-  const agentOptions = React.useMemo(
-    () => agentFilterOptions(agentChoices(choiceRows, draft.agentNames)),
-    [choiceRows, draft.agentNames],
-  );
-  const agentRows = React.useMemo(
-    () => rowsOfAgents(choiceRows, draft.agentNames),
-    [choiceRows, draft.agentNames],
-  );
-  const providerOptions = React.useMemo(
-    () => asFilterOptions(providerChoices(agentRows, draft.providers)),
-    [agentRows, draft.providers],
-  );
-  const modelOptions = React.useMemo(
-    () =>
-      asFilterOptions(
-        modelChoices(
-          draft.providers.length > 0
-            ? agentRows.filter(
-                (row) =>
-                  row.llm_provider !== undefined &&
-                  draft.providers.includes(row.llm_provider),
-              )
-            : agentRows,
-          draft.models,
-        ),
-      ),
-    [agentRows, draft.providers, draft.models],
-  );
-  return (
-    <Card>
-      <CardHeader className="flex items-center justify-between">
-        <CardTitle>{t("dashboard.filters.title")}</CardTitle>
-        <CardAction className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={onReset}>
-            <RotateCcw className="size-4" />
-            {t("common.reset")}
-          </Button>
-          <Button size="sm" onClick={onApply}>
-            <Search className="size-4" />
-            {t("common.apply")}
-          </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent
-        className="dashboard-filter-grid grid gap-4"
-        data-testid="usage-filters-grid"
-        data-time-range={draft.time.preset}
-      >
-        <TimeRangeField value={draft.time} onChange={(time) => update("time", time)} />
-        <Field label={t("common.agent")}>
-          <MultiSelectFilter
-            label={t("common.agent")}
-            options={agentOptions}
-            value={draft.agentNames}
-            onChange={(agentNames) => update("agentNames", agentNames)}
-          />
-        </Field>
-        <Field label={t("common.provider")}>
-          <MultiSelectFilter
-            label={t("common.provider")}
-            options={providerOptions}
-            value={draft.providers}
-            onChange={(providers) => update("providers", providers)}
-          />
-        </Field>
-        <Field label={t("common.model")}>
-          <MultiSelectFilter
-            label={t("common.model")}
-            options={modelOptions}
-            value={draft.models}
-            mono
-            onChange={(models) => update("models", models)}
-          />
-        </Field>
-        <Field label={t("common.session")}>
-          <SessionPicker
-            value={draft.sessionIds}
-            scope={pickerScope}
-            onChange={(sessionIds) => update("sessionIds", sessionIds)}
-          />
-        </Field>
-        <Field label={t("common.event")}>
-          <Select
-            value={draft.eventType}
-            onValueChange={(value) => update("eventType", value)}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("common.all")}</SelectItem>
-              <SelectItem value="request">{t("common.request")}</SelectItem>
-              <SelectItem value="response">{t("common.response")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
-      </CardContent>
-    </Card>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid min-w-0 gap-2">
-      <Label>{label}</Label>
-      {children}
-    </div>
-  );
 }
 
 // Legend rows: input / output, then cache read / cache write, so cache reads
@@ -754,6 +563,7 @@ function TokenTooltipRow({
 
 function MetricCards({
   totals,
+  runtimeMs,
   agentCount,
   activity,
   live,
@@ -761,6 +571,7 @@ function MetricCards({
   unavailable,
 }: {
   totals: UsageTotals;
+  runtimeMs?: number;
   agentCount: number;
   /** The range's days, for the small cards' trends. */
   activity: ActivityDay[];
@@ -770,10 +581,10 @@ function MetricCards({
   /** The summary failed, so there are no numbers to show. */
   unavailable: boolean;
 }) {
-  const { t, formatNumber } = useI18n();
+  const { t, formatNumber, locale } = useI18n();
   const cards: {
     label: string;
-    value: number;
+    value: number | string;
     detail?: React.ReactNode;
     trend?: "sessions" | "requests" | "agents";
     wide?: boolean;
@@ -784,6 +595,14 @@ function MetricCards({
       detail: <TokenBreakdown totals={totals} />,
       // Room for the breakdown's labels.
       wide: true,
+    },
+    {
+      label: t("dashboard.metric.runtime"),
+      value: runtimeMs === undefined ? "—" : formatRuntime(runtimeMs, locale),
+      detail:
+        !loading && runtimeMs === undefined
+          ? t("dashboard.metric.runtimeMissing")
+          : null,
     },
     {
       label: t("dashboard.metric.sessions"),
@@ -803,18 +622,24 @@ function MetricCards({
   ];
 
   return (
-    <div className="*:data-[slot=card]:from-ring/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="*:data-[slot=card]:from-ring/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.9fr_1.35fr_repeat(3,minmax(0,1fr))]">
       {cards.map((card) => (
         <Card
           key={card.label}
-          className={cn("@container/card", card.wide && "xl:col-span-2")}
+          className={cn("@container/card", card.wide && "sm:col-span-2 xl:col-span-1")}
         >
-          <CardHeader>
+          <CardHeader className="px-4 @[220px]/card:px-6">
             <CardDescription>{card.label}</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums @[300px]/card:text-3xl">
-              {unavailable ? "—" : loading ? "..." : formatNumber(card.value)}
+            <CardTitle className="col-span-full text-2xl font-semibold tabular-nums @[300px]/card:text-3xl">
+              {unavailable
+                ? "—"
+                : loading
+                  ? "..."
+                  : typeof card.value === "number"
+                    ? formatNumber(card.value)
+                    : card.value}
             </CardTitle>
-            <CardAction>
+            <CardAction className="row-span-1 row-start-1">
               <Badge
                 variant="outline"
                 data-live={live}
@@ -836,7 +661,7 @@ function MetricCards({
               </Badge>
             </CardAction>
           </CardHeader>
-          <CardContent className="text-muted-foreground flex flex-1 flex-col gap-3 text-sm">
+          <CardContent className="text-muted-foreground flex flex-1 flex-col gap-3 px-4 text-sm @[220px]/card:px-6">
             {unavailable ? t("dashboard.sectionUnavailable") : card.detail}
             {!unavailable && card.trend && activity.length > 1 ? (
               <div className="relative min-h-10 flex-1">
@@ -1419,13 +1244,6 @@ function countAgents(rows: SummaryRow[]): number {
       .map((row) => row.agent_name)
       .filter((agentName): agentName is string => Boolean(agentName)),
   ).size;
-}
-
-function createDefaultFilters(): FilterDraft {
-  return {
-    time: createTimeRange("7d"),
-    ...defaultNonDateFilters,
-  };
 }
 
 function pad2(value: number): string {

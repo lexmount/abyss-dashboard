@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  fetchDailyActivity,
   fetchDailyTokenUsage,
   fetchRawEvents,
   fetchEventLocation,
   fetchSessionStructure,
   fetchUsageEvent,
   fetchUsageSummary,
+  listSessions,
   searchSessions,
   searchWithinSession,
 } from "@/api/usage";
@@ -13,6 +15,28 @@ import {
 describe("usage API", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("sends repeated OS choices to cards, charts, events and the session list", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      void input;
+      return Promise.resolve(jsonResponse({ rows: [], events: [], items: [] }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const query = { agentName: ["codex"], platform: ["macos", "windows"] };
+    await fetchUsageSummary(query, { includeRuntime: true });
+    await fetchDailyTokenUsage(query, "UTC");
+    await fetchDailyActivity(query, "UTC");
+    await fetchRawEvents(query);
+    await listSessions({ ...query, sessionPk: ["first", "second"] });
+    expect(
+      requestUrl(fetchMock.mock.calls.at(-1)?.[0]).searchParams.getAll("session_pk"),
+    ).toEqual(["first", "second"]);
+    for (const [input] of fetchMock.mock.calls) {
+      const params = requestUrl(input).searchParams;
+      expect(params.getAll("platform")).toEqual(query.platform);
+      expect(params.getAll("agent_name")).toEqual(query.agentName);
+    }
   });
 
   it("requests summary rows with the table group-by dimensions by default", async () => {
@@ -34,6 +58,20 @@ describe("usage API", () => {
     expect(url.searchParams.get("event_type")).toBe("request");
     expect(url.searchParams.get("group_by")).toBe("agent,provider,model");
     expect(url.searchParams.get("limit")).toBe("500");
+    expect(url.searchParams.has("include_runtime")).toBe(false);
+  });
+
+  it("opts into timing only for the personal metrics", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      void input;
+      return Promise.resolve(jsonResponse({ rows: [], estimated_runtime_ms: 1234 }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const summary = await fetchUsageSummary({}, { includeRuntime: true });
+    expect(
+      requestUrl(fetchMock.mock.calls[0]?.[0]).searchParams.get("include_runtime"),
+    ).toBe("true");
+    expect(summary.estimated_runtime_ms).toBe(1234);
   });
 
   it("allows callers to request chart-specific group-by dimensions", async () => {

@@ -35,6 +35,11 @@ export function rowsOfAgents(rows: SummaryRow[], agentNames: string[]): SummaryR
     : rows;
 }
 
+/** Operating systems reported by the selected Agents. */
+export function platformChoices(rows: SummaryRow[], selected: FilterValues): string[] {
+  return busiestFirst(rows, (row) => row.platform, selected);
+}
+
 /** Models seen in scope, busiest first, keeping current choices listed. */
 export function modelChoices(rows: SummaryRow[], selected: FilterValues): string[] {
   return busiestFirst(rows, (row) => row.llm_model, selected);
