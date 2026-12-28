@@ -3,10 +3,10 @@
 Open-source, privately deployable dashboard for the standalone
 [`abyss-backend`](https://github.com/lexmount/abyss-backend) event service.
 
-The dashboard displays token usage, event summaries, recent events, session
-search, and complete session timelines. It intentionally does not implement
-product SSO, organization administration, SaaS sharing, release management, or
-Agent handoff features.
+The dashboard displays token usage, Agent runtime, event summaries, recent
+events, session search, and complete session timelines. Product SSO,
+organization administration, SaaS sharing, release management and Agent
+handoff features belong to the product dashboard.
 
 ## Repository layout
 
@@ -23,7 +23,7 @@ authentication, query state, and product policy remain in each consuming app.
 
 - Node.js 22 or newer
 - npm 10 or newer
-- a running `abyss-backend`
+- a running `abyss-backend` v3.0.0 for Dashboard 0.5.0
 - the plaintext token matching the backend's configured bearer-token hash
 
 ## Local development
@@ -72,6 +72,9 @@ character set because Nginx injects the value into its generated configuration.
 
 ## Native npm package
 
+Upgrade the backend to v3.0.0 before installing Dashboard 0.5.0. The new
+session structure and runtime summary APIs are missing from v2.0.2.
+
 The dashboard is also published as a native Node.js executable for local
 deployments that do not use Docker. The package includes the production browser
 assets and a zero-dependency HTTP server that securely proxies `/api` requests
@@ -81,7 +84,7 @@ to `abyss-backend`:
 install -m 0600 /dev/null "$HOME/.abyss/backend.token"
 printf '%s\n' "$ABYSS_API_TOKEN" > "$HOME/.abyss/backend.token"
 
-npx --yes @lexmount.com/abyss-dashboard@0.4.1 \
+npx --yes @lexmount.com/abyss-dashboard@0.5.0 \
   --backend http://127.0.0.1:8080 \
   --token-file "$HOME/.abyss/backend.token"
 ```
@@ -135,7 +138,7 @@ release authentication, and consumer CI configuration.
 ## Dashboard package releases
 
 The executable dashboard package is released independently from the shared UI
-package. Publish a GitHub Release with a `dashboard-v0.4.1`-style tag matching
+package. Publish a GitHub Release with a `dashboard-v0.5.0`-style tag matching
 the version in `apps/dashboard/package.json`. The
 `.github/workflows/publish-dashboard.yml` workflow verifies the complete packed
 artifact and publishes it to npmjs with OIDC Trusted Publishing and provenance.
@@ -143,6 +146,6 @@ artifact and publishes it to npmjs with OIDC Trusted Publishing and provenance.
 Before creating a dashboard release, run:
 
 ```bash
-npm run check:dashboard-release -- dashboard-v0.4.1
+npm run check:dashboard-release -- dashboard-v0.5.0
 npm pack --dry-run -w @lexmount.com/abyss-dashboard
 ```
