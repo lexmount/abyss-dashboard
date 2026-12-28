@@ -12,18 +12,29 @@ events before grouping or limiting rows. Both sides must pass the same owner,
 time (inclusive start, exclusive end), session, Agent, operating system, provider and model
 filters. A single-side filter cannot supply a pair.
 
-Within one stored session, one request and one later response with the same
-nonblank `response_id` give one observed interval. Ignore missing, ambiguous
-and nonpositive pairs. Merge overlaps in start order using the furthest end
-seen so far, including nested calls. Bridge gaps of at most five seconds to
-allow for short tool calls and dispatch. A longer gap contributes **nothing**.
-For example, 8 s and 12 s of work one hour apart add 20 s. Independent
-sessions add even when concurrent. Sum before rounding to milliseconds.
+Within one stored session, match one request and one later response by
+nonblank `response_id`. Bridge gaps of at most five seconds between model
+calls for dispatch. Longer gaps require separate evidence of tool use.
 
-This estimates observed work. Local-only tools, long waits between calls,
-ongoing calls and exchanges crossing a range boundary can be missed. Short
-human pauses may count. No usable pair means the estimate is unavailable.
-There is no new collector, payload or permission requirement.
+Match a response's `tool_call` to the first new `tool_result` in a subsequent
+request by nonblank `call_id`, session, subagent and turn (including absent
+IDs). Require complete conversations. Ignore ambiguous calls, replayed
+history before the last model output, requests with new user text, missing
+sides and reversed times. Rank results before filtering so hiding the first
+result cannot make a replay count. Both endpoints must match the filters.
+
+For Codex, use the leading `Wall time: N seconds` line when present (optionally
+after a chunk ID). Count backwards from the result within the observed span.
+Otherwise, use the call-to-result window only if it is at most ten minutes.
+This heuristic can include dispatch or short approval waits. It skips longer
+unmeasured waits entirely, even for genuine work. Tools without captured
+results, ongoing calls and exchanges crossing the selected range can be missed.
+
+Merge model and tool spans using the furthest end seen so far. Parallel tools
+and nested model calls count once in a session. Independent sessions add even
+when concurrent. Sum before rounding to milliseconds. For example, 8 s and
+12 s of work an idle hour apart add 20 s. Without a measurable interval the
+field is omitted. No new collector, payload or permission is required.
 
 ## Dashboard
 
@@ -54,8 +65,14 @@ the HTTP result and desktop and mobile rendering on both review stacks.
 Compare two separately timed tasks in the same live Agent session with their
 combined estimate. [Validation evidence](https://github.com/lexmount/abyss-dashboard/pull/43) includes the
 real-session comparison. Both deployments estimated 8.068 s over two turns
-timed at 9.409 s in total, excluding 102.005 s between tasks. The review
-handoff includes the local HTML report and screenshots.
+timed at 9.409 s in total, excluding 102.005 s between tasks.
+
+A second Codex session ran two commands timed independently at 6.880 s
+and 6.891 s. The captured events carried matching tool IDs without elapsed
+times. Adding the two observed windows (14.250 s) raised the estimate from
+8.011 s to **22.261 s** against 23.309 s measured across both turns. Neither
+deployment counted the 102.006 s idle between them. The review handoff
+includes the local HTML report and screenshots.
 
 - [Standalone usage API design](https://github.com/lexmount/abyss-backend/blob/task/estimate-agent-runtime/docs/estimate-agent-runtime.md) · [PR](https://github.com/lexmount/abyss-backend/pull/39)
 - [Agent Data API design](https://github.com/lexmount/abyss-services/blob/task/estimate-agent-runtime/docs/estimate-agent-runtime.md) · [PR](https://github.com/lexmount/abyss-services/pull/59)
