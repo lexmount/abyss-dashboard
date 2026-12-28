@@ -125,10 +125,11 @@ function RuntimeBars({ rows }: { rows: SummaryRow[] }) {
           style={{ minWidth: 68 + bars.length * 110 }}
           config={{ elapsed: { label: t("dashboard.metric.runtime") } }}
         >
-          <BarChart data={bars} margin={{ top: 28, right: 8, bottom: 4, left: 0 }}>
+          <BarChart data={bars} margin={{ top: 36, right: 8, bottom: 4, left: 0 }}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis
               dataKey="name"
+              tick={{ fill: "var(--muted-foreground)" }}
               tickLine={false}
               axisLine={false}
               interval={0}
@@ -140,8 +141,9 @@ function RuntimeBars({ rows }: { rows: SummaryRow[] }) {
             />
             <YAxis
               domain={[0, "auto"]}
-              width={60}
+              width="auto"
               tickMargin={8}
+              tick={{ fill: "var(--muted-foreground)" }}
               tickLine={false}
               axisLine={false}
               tickFormatter={formatTick}
